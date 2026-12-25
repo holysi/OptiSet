@@ -14,7 +14,7 @@ pnpm exec playwright test output.spec.ts        # one file
 pnpm exec playwright test -g "骨架"             # one test by title
 ```
 
-Tests need installed Google Chrome (H.264 encoding and WebGPU are missing from Playwright's Chromium), a GPU, and `ffmpeg`/`ffprobe` on PATH. They run against `vite build` + `vite preview` on port 4317. **A preview server already on that port is reused, so its `dist/` may be stale: run `pnpm exec vite build` after changing source.**
+Tests need installed Google Chrome (H.264 encoding and WebGPU are missing from Playwright's Chromium), a GPU, and `ffmpeg`/`ffprobe` on PATH. They run against `vite build` + `vite preview` on port 4517. **A preview server already on that port is reused, so its `dist/` may be stale: run `pnpm exec vite build` after changing source.**
 
 `node scripts/build-motions.ts <mesh2motion-glb-dir> [rocketbox-fbx-dir]` regenerates `public/assets/motions/`; only needed when changing the built-in motions or the retargeter. Sources and licences: `docs/assets.md`.
 

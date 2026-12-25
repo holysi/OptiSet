@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test';
 
-const PORT = 4317;
+const PORT = 4517;
 
 /** 測試一律在真正的 Chrome 執行：H.264 編碼與 WebGPU 都不在 Playwright 內附的 Chromium 裡。 */
 export default defineConfig({
