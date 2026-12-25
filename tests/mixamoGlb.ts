@@ -15,7 +15,7 @@ const JOINTS: [name: string, parent: string | null, x: number, y: number, z: num
   }),
 ];
 
-export function mixamoGlb(omit: string[] = []) {
+export function mixamoGlb(omit: string[] = [], extra: object = {}) {
   const joints = JOINTS.filter(([n, p]) => !omit.includes(n) && !(p && omit.includes(p)));
   const index = (name: string) => joints.findIndex((j) => j[0] === name) + 1;
   const nodes = [
@@ -30,6 +30,7 @@ export function mixamoGlb(omit: string[] = []) {
   const bin = Buffer.from(new Float32Array([0, 1, 0, 0, 0, 1, 0, 0, h, h]).buffer);
   const gltf = {
     asset: { version: '2.0' },
+    ...extra,
     scene: 0,
     scenes: [{ nodes: [0] }],
     nodes,

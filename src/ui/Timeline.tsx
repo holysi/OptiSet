@@ -169,7 +169,7 @@ export function Timeline() {
                 <div key={m.id} className="relative h-4 overflow-hidden rounded-sm bg-ink-800">
                   <div
                     className="absolute inset-y-0 right-0 opacity-70"
-                    style={{ left: left(Math.max(0, Math.min(m.motion.startFrame, shot.frames - 1))), background: m.roleColor }}
+                    style={{ left: left(Math.max(0, Math.min(m.motion.startFrame, shot.frames - 1))), backgroundColor: m.roleColor }}
                   />
                 </div>
               ))}

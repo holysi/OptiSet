@@ -130,10 +130,16 @@ test('深度：灰階、近亮遠暗、範圍在鏡頭段內固定、主體有�
   for (const c of depth[0].colors().keys()) expect(c.slice(1, 3) + c.slice(3, 5)).toBe(c.slice(3, 5) + c.slice(5, 7));
   const left = depth.map((d) => d.at(235, 170)[0]);
   const right = depth.map((d) => d.at(383, 170)[0]);
-  expect(left[0]).toBeGreaterThan(right[0] + 40);
+  expect(left[0]).toBeGreaterThan(right[0] + 30);
   expect(new Set(left).size).toBe(1);
   expect(new Set(right).size).toBe(1);
-  expect(left[0]).toBeGreaterThan(180);
+  expect(left[0]).toBeGreaterThan(130);
+  // 地面也有深度：越靠近鏡頭越亮，遠處的牆是黑的
+  const floor = [350, 320, 300].map((y) => depth[0].at(320, y)[0]);
+  expect(floor[0]).toBeGreaterThan(floor[1]);
+  expect(floor[1]).toBeGreaterThan(floor[2]);
+  expect(floor[2]).toBeGreaterThan(20);
+  expect(depth[0].at(320, 5)[0]).toBeLessThan(30);
 });
 
 test('骨架：DWPose 配色、左右正確、不輸出臉部輪廓', async ({ studio }) => {

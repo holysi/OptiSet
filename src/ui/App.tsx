@@ -5,6 +5,7 @@ import { ProjectFileError, parseProject, serializeProject } from '../project/fil
 import { makeProject } from '../project/defaults';
 import {
   beginDrag,
+  edit,
   endDrag,
   isDirty,
   loadProject,
@@ -254,8 +255,9 @@ function Viewport() {
 }
 
 function SaveNotice() {
-  const imported = useStore((s) => s.project.importedMotions);
+  const { importedMotions: imported, mannequins } = useStore((s) => s.project);
   const close = () => setUi({ dialog: null });
+  const used = imported.filter((i) => mannequins.some((m) => m.motion.motionId === i.id));
   return (
     <Dialog title="專案內含匯入的動作" onClose={close}>
       <p className="leading-relaxed">
@@ -263,6 +265,14 @@ function SaveNotice() {
         把專案檔分享給別人，等於一併散布這些動作。請先確認來源的授權允許這麼做，例如 Mixamo 不允許散布原始動作檔。
       </p>
       <div className="mt-4 flex justify-end gap-2">
+        {used.length < imported.length && (
+          <button className="btn-line mr-auto" onClick={() => {
+            edit((p) => ({ ...p, importedMotions: used }));
+            if (used.length === 0) close();
+          }}>
+            移除未使用的動作
+          </button>
+        )}
         <button className="btn-line" onClick={close}>取消</button>
         <button className="btn-solid" onClick={() => { saveNow(); close(); }}>了解，存檔</button>
       </div>
@@ -294,7 +304,9 @@ function useShortcuts() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
-      if (el.closest('input:not([type=range]):not([type=checkbox]), select, textarea, dialog')) return;
+      // 對話框開啟時（尤其是輸出中）不可更動專案
+      if (document.querySelector('dialog[open]')) return;
+      if (el.closest('input:not([type=range]):not([type=checkbox]), select, textarea')) return;
       const { selection, frame, playing } = useStore.getState();
       const command = e.ctrlKey || e.metaKey;
       const key = e.key.toLowerCase();

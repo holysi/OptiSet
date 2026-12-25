@@ -34,7 +34,7 @@ function Item(p: { kind: ObjectKind; id: string; name: string; swatch?: string; 
         aria-pressed={active}
         onClick={() => select({ kind: p.kind, id: p.id })}
       >
-        {p.swatch && <span className="size-3 shrink-0 rounded-sm border border-black/40" style={{ background: p.swatch }} />}
+        {p.swatch && <span className="size-3 shrink-0 rounded-sm border border-black/40" style={{ backgroundColor: p.swatch }} />}
         <span className={`truncate ${p.dim ? 'text-ink-400 line-through' : ''}`}>{p.name}</span>
       </button>
       {p.extra}
@@ -58,7 +58,7 @@ export function ObjectList() {
               className={`cursor-pointer rounded border p-1 text-center ${project.set === kind ? 'border-key' : 'border-ink-700 hover:border-ink-600'}`}
               onClick={() => edit((p) => ({ ...p, set: kind }))}
             >
-              <span className="mb-1 block h-5 rounded-sm" style={{ background: SWATCH[kind] }} />
+              <span className="mb-1 block h-5 rounded-sm" style={{ backgroundColor: SWATCH[kind] }} />
               {SET_LABEL[kind]}
             </button>
           ))}

@@ -50,7 +50,7 @@ export function NumberField(p: NumberProps) {
     <div className="grid grid-cols-[5.5rem_1fr] items-center gap-2">
       <label htmlFor={id} className="heading truncate">
         {p.label}
-        {p.unit && <span className="ml-1 text-ink-600">{p.unit}</span>}
+        {p.unit && <span className="ml-1 text-ink-400/70">{p.unit}</span>}
       </label>
       <div className="flex items-center gap-2">
         {p.slider && (

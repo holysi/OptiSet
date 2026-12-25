@@ -1,4 +1,4 @@
-import { DoubleSide, FrontSide, LatheGeometry, Mesh, MeshStandardNodeMaterial, Vector2 } from 'three/webgpu';
+import { LatheGeometry, Mesh, MeshStandardNodeMaterial, Vector2 } from 'three/webgpu';
 import type { SetKind } from '../project/types';
 
 const RADIUS = 9;
@@ -21,10 +21,9 @@ export function makeSet() {
     profile.push(new Vector2(RADIUS - COVE + Math.sin(a) * COVE, COVE - Math.cos(a) * COVE));
   }
   profile.push(new Vector2(RADIUS, WALL));
-  const geometry = new LatheGeometry(profile, 96);
-  const normal = geometry.getAttribute('normal');
-  const inward = normal.getY(0) > 0;
-  const material = new MeshStandardNodeMaterial({ roughness: 0.95, side: inward ? FrontSide : DoubleSide });
+  // 由牆頂往中心排列，網格的正面才會朝向棚內
+  const geometry = new LatheGeometry(profile.reverse(), 96);
+  const material = new MeshStandardNodeMaterial({ roughness: 0.95 });
   const mesh = new Mesh(geometry, material);
   mesh.receiveShadow = true;
   mesh.name = 'set';

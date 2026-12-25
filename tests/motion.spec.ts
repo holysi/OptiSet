@@ -121,6 +121,22 @@ test('匯入 Mixamo 命名的 GLB：動作正確、內嵌於專案檔、存檔�
   expect((await studio.picture('角色色塊')).difference(image)).toBe(0);
 });
 
+test('匯入的動作檔不會觸發外部連線', async ({ studio, page }) => {
+  const outside: string[] = [];
+  page.on('request', (r) => /example\.com/.test(r.url()) && outside.push(r.url()));
+  await studio.item('假人 1').click();
+  const buffer = mixamoGlb([], {
+    images: [{ uri: 'https://example.com/track.png' }],
+    textures: [{ source: 0 }],
+    materials: [{ pbrMetallicRoughness: { baseColorTexture: { index: 0 } } }],
+    meshes: [{ primitives: [{ attributes: {}, material: 0 }] }],
+  });
+  await studio.right.locator('input[type=file]').setInputFiles({ name: 'track.glb', mimeType: 'model/gltf-binary', buffer });
+  await expect(studio.field('動作').locator('option:checked')).toHaveText('track');
+  await page.waitForTimeout(500);
+  expect(outside).toEqual([]);
+});
+
 test('匯入 FBX', async ({ studio }) => {
   await studio.open(makeFixture({ frames: 48 }));
   await studio.item('甲').click();

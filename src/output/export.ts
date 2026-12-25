@@ -58,6 +58,18 @@ export async function exportImage(
   return { name: `${safe(project.shot.name)}_${passLabel(options.pass)}_${frame}.${options.type}`, blob };
 }
 
+/** 讓介面有機會更新進度與回應取消。不用 setTimeout，因為分頁在背景時會被瀏覽器限速。 */
+function nextTask() {
+  return new Promise<void>((resolve) => {
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = () => {
+      port1.close();
+      resolve();
+    };
+    port2.postMessage(null);
+  });
+}
+
 interface Writer {
   add(index: number): Promise<void>;
   finish(): Promise<Zippable>;
@@ -128,8 +140,7 @@ export async function exportShot(
         await writer.add(i);
       }
       onProgress(i + 1, frames.length);
-      // 讓介面有機會更新進度與回應取消
-      await new Promise((r) => setTimeout(r));
+      await nextTask();
     }
     signal.throwIfAborted();
     const parts = await Promise.all(writers.map((w) => w.finish()));

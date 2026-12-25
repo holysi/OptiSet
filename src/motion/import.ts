@@ -1,4 +1,4 @@
-import type { AnimationClip, Object3D } from 'three';
+import { LoadingManager, type AnimationClip, type Object3D } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { newId } from '../project/defaults';
@@ -12,15 +12,19 @@ export class MotionImportError extends Error {}
 /** 匯入動作最多保留 60 秒，避免專案檔過大。 */
 const MAX_SECONDS = 60;
 
+/** 動作檔可能來自他人；只需要骨架與動作，不讓檔案內的網址觸發任何外部連線。 */
+const offline = new LoadingManager();
+offline.setURLModifier((url) => (/^(blob|data):/i.test(url) ? url : 'data:,'));
+
 async function parse(file: File): Promise<{ root: Object3D; clips: AnimationClip[] }> {
   const buffer = await file.arrayBuffer();
   if (/\.fbx$/i.test(file.name)) {
     const { FBXLoader } = await import('three/addons/loaders/FBXLoader.js');
-    const root = new FBXLoader().parse(buffer, '');
+    const root = new FBXLoader(offline).parse(buffer, '');
     return { root, clips: root.animations };
   }
   if (/\.(glb|gltf)$/i.test(file.name)) {
-    const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(buffer, '');
+    const gltf = await new GLTFLoader(offline).setMeshoptDecoder(MeshoptDecoder).parseAsync(buffer, '');
     return { root: gltf.scene, clips: gltf.animations };
   }
   throw new MotionImportError('只支援 GLB 與 FBX 檔案。');

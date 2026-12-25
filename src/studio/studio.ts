@@ -393,6 +393,8 @@ export class Studio {
       return;
     }
     if (!gizmo.dragging) {
+      // 假人只繞 Y 軸轉；用 YXZ 順序才能得到完整的 ±180 度
+      proxy.rotation.order = mannequin ? 'YXZ' : 'XYZ';
       proxy.rotation.set(0, 0, 0);
       proxy.scale.set(1, 1, 1);
       if (s?.kind === 'camera') {
@@ -490,7 +492,7 @@ export class Studio {
 
   /** 整個鏡頭段共用同一組遠近範圍，亮度才不會逐格跳動。 */
   private measureDepth(project: Project, frames: number[]) {
-    let [near, far] = [Infinity, 0];
+    let [near, far, floor] = [Infinity, 0, Infinity];
     const p = new Vector3();
     const include = (point: Vector3, margin: number) => {
       const z = -point.applyMatrix4(this.shotCamera.matrixWorldInverse).z;
@@ -508,9 +510,18 @@ export class Studio {
         }
       }
       for (const { mesh } of this.props.values()) include(mesh.getWorldPosition(p), mesh.scale.length() / 2);
+      // 畫面下緣看到的地面
+      const eye = this.shotCamera.position;
+      for (const x of [-1, 1]) {
+        const ray = p.set(x, -1, 0.5).unproject(this.shotCamera).sub(eye);
+        if (ray.y >= 0) continue;
+        const hit = ray.multiplyScalar(-eye.y / ray.y).add(eye).applyMatrix4(this.shotCamera.matrixWorldInverse);
+        if (hit.z < 0) floor = Math.min(floor, -hit.z);
+      }
     }
     if (far === 0) [near, far] = [1, 10];
-    near = Math.max(near, 0.1);
+    // 近處地面也留在範圍內才不會全白；設下限是為了保住主體的層次
+    near = Math.max(Math.min(near, Math.max(floor, near * 0.65)), 0.1);
     this.depthNear.value = near;
     // 主體之後多留一段，讓地面與背景有層次並逐漸變黑
     this.depthFar.value = far + (far - near) + 1;

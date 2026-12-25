@@ -28,6 +28,15 @@ function oneOf(value: string, allowed: string[], path: string) {
   if (!allowed.includes(value)) throw new ProjectFileError(`專案檔損壞：「${path}」的值「${value}」不正確。`);
 }
 
+/** 顏色會直接放進頁面樣式，只接受 #rrggbb，避免專案檔夾帶外部網址。 */
+function color(value: string, path: string) {
+  if (!/^#[0-9a-f]{6}$/i.test(value)) throw new ProjectFileError(`專案檔損壞：「${path}」不是有效的顏色。`);
+}
+
+function positive(value: number, path: string) {
+  if (!(value > 0)) throw new ProjectFileError(`專案檔損壞：「${path}」必須大於 0。`);
+}
+
 export function parseProject(text: string): Project {
   let raw: unknown;
   try {
@@ -52,15 +61,22 @@ export function parseProject(text: string): Project {
     oneOf(m.body, ['male', 'female'], `假人[${i}].body`);
     oneOf(m.build, ['slim', 'regular', 'broad'], `假人[${i}].build`);
     oneOf(m.motion.ending, ['loop', 'hold'], `假人[${i}].motion.ending`);
+    color(m.roleColor, `假人[${i}].roleColor`);
+    positive(m.height, `假人[${i}].height`);
   });
   p.props.forEach((o, i) => {
     check(o, makeProp('box', []), `道具[${i}]`);
     oneOf(o.kind, ['box', 'cylinder', 'sphere'], `道具[${i}].kind`);
+    color(o.color, `道具[${i}].color`);
+    o.size.forEach((v) => positive(v, `道具[${i}].size`));
   });
   p.lights.forEach((l, i) => {
     check(l, makeLight('spot', []), `燈具[${i}]`);
     oneOf(l.kind, ['spot', 'softbox', 'ambient'], `燈具[${i}].kind`);
     oneOf(l.colorMode, ['kelvin', 'rgb'], `燈具[${i}].colorMode`);
+    color(l.rgb, `燈具[${i}].rgb`);
+    positive(l.width, `燈具[${i}].width`);
+    positive(l.height, `燈具[${i}].height`);
   });
   p.camera.keys.forEach((k, i) =>
     check(k, { id: '', frame: 0, position: [0, 0, 0], target: [0, 0, 0], focal: 0 }, `關鍵影格[${i}]`),

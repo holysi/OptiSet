@@ -97,6 +97,23 @@ test('清單、畫布與參數面板的選取一致；拖曳與數值輸入都�
   await expect(studio.field('位置 X')).toHaveValue(String(x));
   await studio.button('復原').click();
 
+  // 旋轉可以超過 90 度：沿著把手的 Y 軸圓環拖曳
+  await page.keyboard.press('e');
+  const headings: number[] = [];
+  const grab = await onCanvas(studio, [0.42, 0, 0.42]);
+  await page.mouse.move(grab.x, grab.y);
+  await page.waitForTimeout(150);
+  await page.mouse.down();
+  for (let i = 1; i <= 30; i++) {
+    await page.mouse.move(grab.x + i * 14, grab.y - i * 3);
+    headings.push(Number(await studio.field('面向°').inputValue()));
+  }
+  await page.mouse.up();
+  expect(Math.max(...headings.map(Math.abs))).toBeGreaterThan(120);
+  await studio.button('復原').click();
+  await expect(studio.field('面向°')).toHaveValue('0');
+  await page.keyboard.press('w');
+
   await studio.field('位置 X').fill('-1');
   const typed = await studio.picture('角色色塊');
   expect(typed.bounds(isRed).cx).toBeLessThan(before.cx - 60);
@@ -127,6 +144,7 @@ test('拒絕較新、損壞或無效的專案檔，且不影響目前專案', as
     [JSON.stringify({ ...good, version: 99 }), /較新的 OptiSet/],
     ['not json', /不是有效的/],
     [JSON.stringify({ ...good, lights: [{ id: 'x' }] }), /損壞/],
+    [JSON.stringify({ ...good, mannequins: [mannequin('丙', { roleColor: 'url(https://example.com/x.png)' })] }), /不是有效的顏色/],
     [JSON.stringify({ ...good, mannequins: [mannequin('丙', { motion: { motionId: '不存在', startFrame: 0, ending: 'loop' } })] }), /找不到/],
     [JSON.stringify({ ...good, mannequins: Array.from({ length: 5 }, (_, i) => mannequin(`${i}`)) }), /超過上限/],
   ];
