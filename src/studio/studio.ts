@@ -60,6 +60,8 @@ export interface StudioEvents {
 
 const PREVIEW_SAMPLES = { blocker: 12, filter: 20 };
 const OUTPUT_SAMPLES = { blocker: 32, filter: 64 };
+/** 打光畫面以兩倍邊長算圖再縮小，消除陰影交界的取樣雜點與鋸齒。 */
+const LIT_SUPERSAMPLE = 2;
 const DEG = 180 / Math.PI;
 
 const PROP_GEOMETRY: Record<PropKind, () => BufferGeometry> = {
@@ -552,11 +554,12 @@ export class Studio {
     if (pass === 'lit') {
       const { renderer } = this;
       renderer.setPixelRatio(1);
-      renderer.setSize(width, height, false);
+      const [w, h] = [width * LIT_SUPERSAMPLE, height * LIT_SUPERSAMPLE];
+      renderer.setSize(w, h, false);
       renderer.setScissorTest(false);
-      renderer.setViewport(0, 0, width, height);
+      renderer.setViewport(0, 0, w, h);
       renderer.render(this.scene, this.shotCamera);
-      ctx.drawImage(renderer.domElement, 0, 0);
+      ctx.drawImage(renderer.domElement, 0, 0, width, height);
       return;
     }
     await this.renderData(project, pass, ctx);
