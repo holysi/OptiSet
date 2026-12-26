@@ -43,7 +43,7 @@ export function decodeMotion(data: MotionData): MotionClip {
 
 export const motionSeconds = (clip: MotionClip) => (clip.frames - 1) / clip.fps;
 
-function lerpPose(a: Pose, b: Pose, t: number): Pose {
+export function lerpPose(a: Pose, b: Pose, t: number): Pose {
   const rotations = new Float32Array(a.rotations.length);
   for (let i = 0; i < rotations.length; i += 4) {
     let dot = 0;
@@ -87,4 +87,47 @@ export function samplePose(clip: MotionClip, seconds: number, ending: 'loop' | '
   if (into <= 0) return poseAt(clip, t);
   const w = into / blend;
   return lerpPose(poseAt(clip, t), poseAt(clip, 0), w * w * (3 - 2 * w));
+}
+
+/** 頭尾水平距離超過這個值（公尺），視為動作自帶位移。 */
+const DRIFT = 0.25;
+
+/** 動作頭尾的水平位移；骨盆座標的 Z 軸朝上，水平面是 X 與 Y。 */
+export function clipDrift(clip: MotionClip): [number, number] | null {
+  const last = (clip.frames - 1) * 3;
+  const d: [number, number] = [clip.hips[last] - clip.hips[0], clip.hips[last + 1] - clip.hips[1]];
+  return Math.hypot(...d) > DRIFT ? d : null;
+}
+
+const flat = new WeakMap<MotionClip, MotionClip>();
+/** 去掉整體位移、保留身體起伏的動作。 */
+export function inPlace(clip: MotionClip): MotionClip {
+  const drift = clipDrift(clip);
+  if (!drift) return clip;
+  let out = flat.get(clip);
+  if (!out) {
+    const hips = clip.hips.slice();
+    for (let f = 0; f < clip.frames; f++) {
+      const t = f / (clip.frames - 1);
+      hips[f * 3] -= drift[0] * t;
+      hips[f * 3 + 1] -= drift[1] * t;
+    }
+    flat.set(clip, (out = { ...clip, hips }));
+  }
+  return out;
+}
+
+/** 把關節排成指定的順序；匯入的檔案不保證順序相同。缺少的關節維持不轉動。 */
+export function conform(clip: MotionClip, joints: string[]): MotionClip {
+  if (clip.joints.length === joints.length && clip.joints.every((n, i) => n === joints[i])) return clip;
+  const from = joints.map((n) => clip.joints.indexOf(n));
+  const rotations = new Float32Array(clip.frames * joints.length * 4);
+  for (let f = 0; f < clip.frames; f++) {
+    from.forEach((k, i) => {
+      const at = (f * joints.length + i) * 4;
+      if (k < 0) rotations[at + 3] = 1;
+      else rotations.set(clip.rotations.subarray((f * clip.joints.length + k) * 4, (f * clip.joints.length + k + 1) * 4), at);
+    });
+  }
+  return { ...clip, joints, rotations };
 }

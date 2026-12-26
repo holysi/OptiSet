@@ -46,7 +46,8 @@ export class MannequinActor {
   readonly bones = new Map<string, Bone>();
   readonly meshes: Mesh[] = [];
   private readonly face = new Map<string, Vector3>();
-  private readonly restHeight: number;
+  /** 骨架原始比例的身高（公尺）。 */
+  readonly restHeight: number;
 
   constructor(readonly body: BodyKind, template: Object3D) {
     const rig = clone(template);
@@ -86,6 +87,16 @@ export class MannequinActor {
     const face = this.face.get(name);
     if (face) return out.copy(face).applyMatrix4(this.bones.get('head')!.matrixWorld);
     return out.setFromMatrixPosition(this.bones.get(name)!.matrixWorld);
+  }
+
+  /** 手掌的位置與方向；道具以此為附著點。呼叫前須已更新世界矩陣。 */
+  grip(hand: 'left' | 'right') {
+    const s = hand === 'left' ? 'l' : 'r';
+    const position = this.point(`hand_${s}`).add(this.point(`middle_01_${s}`)).multiplyScalar(0.5);
+    // 假人的寬與高縮放不同，方向改由旋轉逐層相乘
+    const rotation = new Quaternion();
+    for (let o: Object3D | null = this.bones.get(`hand_${s}`)!; o; o = o.parent) rotation.premultiply(o.quaternion);
+    return { position, rotation };
   }
 
   dispose() {

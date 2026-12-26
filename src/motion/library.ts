@@ -9,6 +9,19 @@ export interface LibraryMotion {
   source: 'mesh2motion' | 'rocketbox';
 }
 
+/** 走路與跑步的自然速度（公尺／秒，身高 1.68 公尺、標準體型）；由著地腳的移動量得。 */
+export const WALK_SPEED: Record<string, number> = {
+  walk: 0.7,
+  'walk-female': 0.88,
+  'walk-relaxed': 0.85,
+  'walk-happy': 1.17,
+  jog: 4.49,
+  'run-female': 3.3,
+};
+/** 站立類動作在位移期間改用的走路。 */
+export const DEFAULT_WALK = 'walk-relaxed';
+export const DEFAULT_IDLE = 'idle-a';
+
 const m = (id: string, name: string, group: MotionGroup, source: LibraryMotion['source'] = 'mesh2motion') => ({
   id,
   name,

@@ -1,5 +1,6 @@
 import { newId } from '../project/defaults';
-import type { Camera, CameraKey, CameraPose, Vec3 } from '../project/types';
+import type { Camera, CameraKey, CameraPose, Project, Shot, Span, Vec3 } from '../project/types';
+import { chestAt, mannequinAt } from './travel';
 
 const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const add = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -7,13 +8,14 @@ const scale = (a: Vec3, s: number): Vec3 => [a[0] * s, a[1] * s, a[2] * s];
 
 const values = (k: CameraPose) => [...k.position, ...k.target, k.focal];
 
-/** 任一時間點（格，可為小數）的相機狀態。以三次 Hermite 補間，只有兩個關鍵影格時等同線性。 */
-export function cameraAt(camera: Camera, frame: number): CameraPose {
+/** 任一時間點（格，可為小數）的運鏡，不含跟隨。以三次 Hermite 補間，只有兩個關鍵影格時等同線性。 */
+export function cameraAt(camera: Pick<Camera, 'keys' | keyof CameraPose>, frame: number): CameraPose {
   const keys = [...camera.keys].sort((a, b) => a.frame - b.frame);
-  if (keys.length === 0) return camera;
-  if (frame <= keys[0].frame) return keys[0];
+  const poseOf = ({ position, target, focal }: CameraPose): CameraPose => ({ position, target, focal });
+  if (keys.length === 0) return poseOf(camera);
+  if (frame <= keys[0].frame) return poseOf(keys[0]);
   const last = keys[keys.length - 1];
-  if (frame >= last.frame) return last;
+  if (frame >= last.frame) return poseOf(last);
 
   const i = keys.findIndex((k, n) => frame >= k.frame && frame < keys[n + 1].frame);
   const [k0, k1] = [keys[i], keys[i + 1]];
@@ -33,6 +35,48 @@ export function cameraAt(camera: Camera, frame: number): CameraPose {
   return { position: [v[0], v[1], v[2]], target: [v[3], v[4], v[5]], focal: Math.max(8, v[6]) };
 }
 
+/** 跟拍時，機位隨假人平移的距離。 */
+export function trackOffset(project: Project, camera: Camera, frame: number): Vec3 {
+  const { track } = camera;
+  const m = track?.mode === 'follow' && project.mannequins.find((o) => o.id === track.mannequinId);
+  return m ? sub(mannequinAt(project, m, frame).position, m.position) : [0, 0, 0];
+}
+
+/** 機位在某一格實際拍攝的狀態，含跟隨。 */
+export function shotPoseAt(project: Project, camera: Camera, frame: number): CameraPose {
+  const pose = cameraAt(camera, frame);
+  const { track } = camera;
+  const m = track && project.mannequins.find((o) => o.id === track.mannequinId);
+  if (!m) return pose;
+  if (track.mode === 'aim') return { ...pose, target: chestAt(project, m, frame) };
+  const offset = trackOffset(project, camera, frame);
+  return { ...pose, position: add(pose.position, offset), target: add(pose.target, offset) };
+}
+
+export interface Take extends Span {
+  cameraId: string;
+}
+
+/** 依切換點把鏡頭段分成機位段；相鄰兩段的機位必定不同。 */
+export function takesOf(shot: Pick<Shot, 'frames' | 'opening' | 'cuts'>): Take[] {
+  const takes: Take[] = [{ start: 0, end: shot.frames, cameraId: shot.opening }];
+  for (const cut of [...shot.cuts].sort((a, b) => a.frame - b.frame)) {
+    const last = takes[takes.length - 1];
+    if (cut.frame >= shot.frames || cut.cameraId === last.cameraId) continue;
+    if (cut.frame <= last.start) last.cameraId = cut.cameraId;
+    else {
+      last.end = cut.frame;
+      takes.push({ start: cut.frame, end: shot.frames, cameraId: cut.cameraId });
+    }
+  }
+  return takes;
+}
+
+export function onAirAt(shot: Shot, frame: number): string {
+  const takes = takesOf(shot);
+  return (takes.find((t) => frame >= t.start && frame < t.end) ?? takes[takes.length - 1]).cameraId;
+}
+
 /** 長邊固定對應 36mm，因此橫式與直式的焦距感一致。回傳垂直視角（度）。 */
 export function verticalFov(focal: number, aspect: number) {
   const vertical = aspect >= 1 ? 36 / aspect : 36;
@@ -47,11 +91,12 @@ export const CAMERA_MOVES: { id: CameraMove; label: string }[] = [
 ];
 
 /** 以目前構圖為起點，產生可再編輯的關鍵影格。 */
-export function makeCameraMove(move: CameraMove, from: CameraPose, frames: number): CameraKey[] {
-  const end = Math.max(1, frames - 1);
+export function makeCameraMove(move: CameraMove, from: CameraPose, range: Span): CameraKey[] {
+  const first = range.start;
+  const end = Math.max(1, range.end - range.start - 1);
   const key = (frame: number, pose: Partial<CameraPose> = {}): CameraKey => ({
     id: newId(),
-    frame,
+    frame: first + frame,
     position: from.position,
     target: from.target,
     focal: from.focal,

@@ -4,24 +4,38 @@ import { download } from '../output/export';
 import { ProjectFileError, parseProject, serializeProject } from '../project/file';
 import { makeProject } from '../project/defaults';
 import {
+  addMove,
   beginDrag,
+  cutTo,
   edit,
   endDrag,
   isDirty,
   loadProject,
   markSaved,
+  patchCamera,
   patchCameraPose,
+  insertVia,
+  patchHold,
   patchObject,
+  patchRoutePoint,
   patchShot,
   redo,
+  removeCamera,
+  removeCut,
+  removeHold,
+  removeMove,
   removeObject,
+  removeSegment,
+  removeVia,
   select,
   setFrame,
   setPlaying,
+  setPresence,
   undo,
   useStore,
 } from '../project/store';
 import { TIMELINE_FPS } from '../project/types';
+import { onAirAt } from '../shot/camera';
 import { Studio, type GizmoChange, type GizmoMode, type Rect, type ViewMode } from '../studio/studio';
 import { CreditsDialog } from './CreditsDialog';
 import { Inspector } from './Inspector';
@@ -29,7 +43,7 @@ import { ObjectList } from './ObjectList';
 import { OutputDialog } from './OutputDialog';
 import { Timeline, goTo } from './Timeline';
 import { Dialog } from './fields';
-import { setUi, useUi } from './uiStore';
+import { pruneDetail, setUi, useUi, useViewedCamera } from './uiStore';
 
 function saveNow() {
   const { project } = useStore.getState();
@@ -48,7 +62,7 @@ async function open(file: File) {
   try {
     const project = parseProject(await file.text());
     const known = new Set([...MOTION_LIBRARY.map((m) => m.id), ...project.importedMotions.map((m) => m.id)]);
-    const lost = project.mannequins.find((m) => !known.has(m.motion.motionId));
+    const lost = project.mannequins.find((m) => m.motions.some((s) => !known.has(s.motionId)));
     if (lost) throw new ProjectFileError(`專案檔損壞：找不到「${lost.name}」使用的動作。`);
     if (confirmDiscard()) loadProject(project);
   } catch (e) {
@@ -58,7 +72,20 @@ async function open(file: File) {
 
 function onGizmo(c: GizmoChange) {
   const { kind, id } = c.selection;
-  if (kind === 'camera') patchCameraPose(c.mode === 'aim' ? { target: c.position } : { position: c.position });
+  // 位移途中的把手在目的地上；除了道具的旋轉與縮放，拖曳都是在改路線，不可寫進起始站位
+  const shaping = kind === 'prop' && (c.mode === 'rotate' || c.mode === 'scale') && !useUi.getState().routePoint;
+  if (c.route && (kind === 'mannequin' || kind === 'prop') && !shaping) {
+    patchRoutePoint(kind, id, c.route.moveId, c.route.via, c.position);
+  } else if (c.hold && c.mode !== 'scale') {
+    patchHold(id, c.hold.id, c.mode === 'rotate' ? { rotation: c.hold.rotation } : { offset: c.hold.offset });
+  } else if (kind === 'camera') {
+    if (c.mode === 'aim') {
+      // 手動瞄準後不再注視假人，與燈具相同
+      const camera = useStore.getState().project.cameras.find((o) => o.id === id);
+      if (camera?.track?.mode === 'aim') patchCamera(id, { track: null });
+    }
+    patchCameraPose(id, c.mode === 'aim' ? { target: c.position } : { position: c.position });
+  }
   else if (kind === 'light') patchObject('light', id, c.mode === 'aim' ? { target: c.position, aimAt: null } : { position: c.position });
   else if (kind === 'mannequin') patchObject('mannequin', id, c.mode === 'rotate' ? { heading: c.rotation[1] } : { position: c.position });
   else if (c.mode === 'rotate') patchObject('prop', id, { rotation: c.rotation });
@@ -154,7 +181,15 @@ function Viewport() {
   const [loading, setLoading] = useState(true);
   const view = useUi((s) => s.view);
   const studio = useUi((s) => s.studio);
-  const orientation = useStore((s) => s.project.camera.orientation);
+  const orientation = useStore((s) => s.project.shot.orientation);
+  const cameras = useStore((s) => s.project.cameras);
+  const onAir = useStore((s) => onAirAt(s.project.shot, Math.round(s.frame)));
+  const viewed = useViewedCamera();
+  const pinned = useUi((s) => s.pinnedCamera);
+  const placing = useUi((s) => s.placing);
+  const thumbs = useRef(new Map<string, HTMLElement>());
+  const others = cameras.filter((o) => o.id !== viewed);
+  const otherIds = others.map((o) => o.id).join();
 
   useEffect(() => {
     let cancelled = false;
@@ -165,7 +200,24 @@ function Viewport() {
       canvas.current!,
       editor.current!,
       {
-        onPick: select,
+        onPick: (selection) => {
+          setUi({ routePoint: null });
+          select(selection);
+        },
+        onRoutePick: (routePoint) => setUi({ routePoint, gizmo: 'move', detail: { type: 'move', id: routePoint.moveId } }),
+        onRouteInsert: (moveId, index, position) => {
+          const { selection } = useStore.getState();
+          if (selection?.kind !== 'mannequin' && selection?.kind !== 'prop') return;
+          insertVia(selection.kind, selection.id, moveId, index, position);
+          setUi({ routePoint: { moveId, via: index }, gizmo: 'move', detail: { type: 'move', id: moveId } });
+        },
+        onGround: (position) => {
+          const { placing: target } = useUi.getState();
+          setUi({ placing: null });
+          if (!target) return;
+          const id = addMove(target.kind, target.id, Math.round(useStore.getState().frame), position);
+          if (id) setUi({ routePoint: { moveId: id, via: null }, gizmo: 'move', detail: { type: 'move', id } });
+        },
         onGizmo,
         onGizmoStart: beginDrag,
         onGizmoEnd: endDrag,
@@ -181,15 +233,21 @@ function Viewport() {
         const state = useStore.getState();
         await s.sync(state.project);
         if (cancelled) return;
-        s.setSelection(state.selection, useUi.getState().gizmo);
+        const show = () => s.setSelection(useStore.getState().selection, useUi.getState().gizmo, useUi.getState().routePoint);
+        show();
         unsubscribe.push(
           useStore.subscribe((now, before) => {
             if (now.project !== before.project) void s.sync(now.project);
             if (now.frame !== before.frame) s.setFrame(now.frame);
-            if (now.selection !== before.selection) s.setSelection(now.selection, useUi.getState().gizmo);
+            if (now.selection !== before.selection) {
+              setUi({ routePoint: null, detail: null, placing: null });
+              show();
+            }
+            if (now.project !== before.project) pruneDetail(now.project, before.project);
           }),
           useUi.subscribe((now, before) => {
-            if (now.gizmo !== before.gizmo) s.setSelection(useStore.getState().selection, now.gizmo);
+            if (now.gizmo !== before.gizmo || now.routePoint !== before.routePoint) show();
+            if (now.placing !== before.placing) s.setPlacing(!!now.placing);
           }),
         );
         setUi({ studio: s });
@@ -216,33 +274,76 @@ function Viewport() {
       };
       studio.setViews({
         editor: view === 'camera' ? null : rect(editor.current),
-        camera: view === 'editor' ? null : rect(frameBox.current),
+        cameras: view === 'editor' ? [] : [[viewed, frameBox.current] as const, ...thumbs.current].flatMap(([id, el]) => {
+          const box = rect(el);
+          return box ? [{ id, rect: box }] : [];
+        }),
       });
     };
     const observer = new ResizeObserver(measure);
-    for (const el of [area.current!, editor.current!, frameBox.current!]) observer.observe(el);
+    for (const el of [area.current!, editor.current!, frameBox.current!, ...thumbs.current.values()]) observer.observe(el);
     measure();
     return () => observer.disconnect();
-  }, [studio, view, orientation]);
+  }, [studio, view, orientation, viewed, otherIds]);
 
   return (
     <div ref={area} className="relative min-h-0 min-w-0 overflow-hidden bg-[#2a2d33]">
       <canvas ref={canvas} className="absolute inset-0 size-full" />
       <div className="absolute inset-0 flex">
-        <div ref={editor} data-testid="editor-view" className={`relative min-w-0 touch-none overflow-hidden ${view === 'camera' ? 'hidden' : 'flex-[3]'}`} />
         <div
-          className={`@container-size relative min-w-0 overflow-hidden ${view === 'editor' ? 'hidden' : 'flex flex-[2] items-center justify-center'} ${view === 'split' ? 'border-l border-ink-950' : ''}`}
+          ref={editor}
+          data-testid="editor-view"
+          className={`relative min-w-0 touch-none overflow-hidden ${view === 'camera' ? 'hidden' : 'flex-[3]'} ${placing ? 'cursor-crosshair' : ''}`}
         >
-          <div
-            ref={frameBox}
-            data-testid="camera-view"
-            className="shadow-[0_0_0_200vmax_var(--color-ink-950)]"
-            style={
-              orientation === 'landscape'
-                ? { width: 'min(100cqw, 100cqh * 16 / 9)', aspectRatio: '16 / 9' }
-                : { height: 'min(100cqh, 100cqw * 16 / 9)', aspectRatio: '9 / 16' }
-            }
-          />
+          {placing && (
+            <p role="status" className="pointer-events-none absolute inset-x-0 top-3 mx-auto w-fit rounded bg-ink-950/85 px-3 py-1.5">
+              點地面選擇目的地，按 Esc 取消。
+            </p>
+          )}
+        </div>
+        <div className={`min-w-0 flex-col ${view === 'editor' ? 'hidden' : 'flex flex-[2]'} ${view === 'split' ? 'border-l border-ink-950' : ''}`}>
+          <div className="@container-size relative flex min-h-0 flex-1 items-center justify-center overflow-hidden">
+            <div
+              ref={frameBox}
+              data-testid="camera-view"
+              className="relative shadow-[0_0_0_200vmax_var(--color-ink-950)]"
+              style={
+                orientation === 'landscape'
+                  ? { width: 'min(100cqw, 100cqh * 16 / 9)', aspectRatio: '16 / 9' }
+                  : { height: 'min(100cqh, 100cqw * 16 / 9)', aspectRatio: '9 / 16' }
+              }
+            >
+              {cameras.length > 1 && (
+                <div className="absolute left-1 top-1 flex items-center gap-1 rounded bg-ink-950/80 px-2 py-0.5">
+                  <span data-testid="viewed-camera">{cameras.find((o) => o.id === viewed)!.name}</span>
+                  {viewed === onAir && <span className="text-[#ff8a80]">上鏡</span>}
+                  {pinned && <button className="btn px-1" onClick={() => setUi({ pinnedCamera: null })}>跟隨切換</button>}
+                </div>
+              )}
+            </div>
+          </div>
+          {others.length > 0 && (
+            <div role="group" aria-label="其他機位" className="flex h-28 shrink-0 justify-center gap-2 border-t border-ink-950 p-1.5">
+              {others.map((o) => (
+                <button
+                  key={o.id}
+                  ref={(el) => {
+                    if (el) thumbs.current.set(o.id, el);
+                    return () => void thumbs.current.delete(o.id);
+                  }}
+                  title="固定看這個機位"
+                  aria-label={`查看${o.name}`}
+                  className="relative h-full cursor-pointer outline-1 outline-ink-600 hover:outline-key focus-visible:outline-2 focus-visible:outline-key"
+                  style={{ aspectRatio: orientation === 'landscape' ? '16 / 9' : '9 / 16' }}
+                  onClick={() => setUi({ pinnedCamera: o.id })}
+                >
+                  <span className="absolute left-0 top-0 max-w-full truncate bg-ink-950/80 px-1 text-[11px]">
+                    {o.name}{o.id === onAir && <span className="ml-1 text-[#ff8a80]">上鏡</span>}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </div>
       {(loading || failure) && (
@@ -257,7 +358,7 @@ function Viewport() {
 function SaveNotice() {
   const { importedMotions: imported, mannequins } = useStore((s) => s.project);
   const close = () => setUi({ dialog: null });
-  const used = imported.filter((i) => mannequins.some((m) => m.motion.motionId === i.id));
+  const used = imported.filter((i) => mannequins.some((m) => m.motions.some((o) => o.motionId === i.id)));
   return (
     <Dialog title="專案內含匯入的動作" onClose={close}>
       <p className="leading-relaxed">
@@ -300,6 +401,43 @@ function usePlayback() {
   }, [playing]);
 }
 
+/** 刪除細項；沒有選取細項時回傳 false。 */
+function removeDetail(): boolean {
+  const { selection, project } = useStore.getState();
+  const { detail, routePoint } = useUi.getState();
+  const done = () => {
+    setUi({ detail: null, routePoint: null });
+    return true;
+  };
+  if (detail?.type === 'cut') {
+    removeCut(detail.id);
+    return done();
+  }
+  if (!selection || !detail) return false;
+  const { kind, id } = selection;
+  if (kind === 'mannequin' || kind === 'prop') {
+    if (routePoint && routePoint.via !== null) {
+      removeVia(kind, id, routePoint.moveId, routePoint.via);
+      setUi({ routePoint: null });
+      return true;
+    }
+    if (detail.type === 'move') return removeMove(kind, id, detail.id), done();
+    if (detail.type === 'segment') return removeSegment(id, detail.id), done();
+    if (detail.type === 'hold') return removeHold(id, detail.id), done();
+  }
+  if (kind !== 'camera' && detail.type === 'span') {
+    const object = [...project.mannequins, ...project.props, ...project.lights].find((o) => o.id === id);
+    const presence = object?.presence?.filter((_, i) => String(i) !== detail.id) ?? null;
+    return setPresence(kind, id, presence?.length ? presence : null), done();
+  }
+  if (kind === 'camera' && detail.type === 'key') {
+    const camera = project.cameras.find((o) => o.id === id);
+    if (camera) patchCamera(id, { keys: camera.keys.filter((k) => k.id !== detail.id) });
+    return done();
+  }
+  return false;
+}
+
 function useShortcuts() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -321,9 +459,16 @@ function useShortcuts() {
       else if (key === ' ' && !el.closest('button')) run(() => setPlaying(!playing));
       else if (key === 'arrowleft' && el.tagName !== 'INPUT') run(() => goTo(frame - 1));
       else if (key === 'arrowright' && el.tagName !== 'INPUT') run(() => goTo(frame + 1));
-      else if (key === 'delete' && selection && selection.kind !== 'camera') {
-        const { kind, id } = selection;
-        run(() => removeObject(kind, id));
+      else if (key === 'escape' && useUi.getState().placing) run(() => setUi({ placing: null }));
+      else if (/^[123]$/.test(key)) {
+        const camera = useStore.getState().project.cameras[Number(key) - 1];
+        if (camera) run(() => cutTo(camera.id));
+      } else if (key === 'delete') {
+        run(() => {
+          if (removeDetail() || !selection) return;
+          if (selection.kind === 'camera') removeCamera(selection.id);
+          else removeObject(selection.kind, selection.id);
+        });
       } else {
         const g = GIZMOS.find((x) => x.key.toLowerCase() === key);
         if (g) setUi({ gizmo: g.id });
