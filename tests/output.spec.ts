@@ -1,12 +1,12 @@
 import path from 'node:path';
-import { decode, expect, key, light, makeFixture, mannequin, prop, test, unzip, videoInfo, type Picture, type Rgb } from './studio';
+import { decode, expect, key, light, makeFixture, mannequin, motion, prop, test, unzip, videoInfo, type Picture, type Rgb } from './studio';
 
-const dance = { motionId: 'dance-charleston', startFrame: 0, ending: 'loop' } as const;
+const dance = motion('dance-charleston');
 const four = () => [
-  mannequin('甲', { position: [-1.8, 0, 0], roleColor: '#e02020', motion: dance }),
-  mannequin('乙', { position: [-0.6, 0, 0.3], roleColor: '#2050e0', body: 'male', motion: { ...dance, startFrame: -10 } }),
-  mannequin('丙', { position: [0.6, 0, -0.3], roleColor: '#f0c020', motion: { ...dance, motionId: 'dance-reach-hip' } }),
-  mannequin('丁', { position: [1.8, 0, 0], roleColor: '#20c0c0', body: 'male', motion: { ...dance, motionId: 'idle-a' } }),
+  mannequin('甲', { position: [-1.8, 0, 0], roleColor: '#e02020', motions: dance }),
+  mannequin('乙', { position: [-0.6, 0, 0.3], roleColor: '#2050e0', body: 'male', motions: motion('dance-charleston', { offset: 10 }) }),
+  mannequin('丙', { position: [0.6, 0, -0.3], roleColor: '#f0c020', motions: motion('dance-reach-hip') }),
+  mannequin('丁', { position: [1.8, 0, 0], roleColor: '#20c0c0', body: 'male', motions: motion('idle-a') }),
 ];
 const wide = { position: [0, 1.4, 7.5] as [number, number, number], target: [0, 0.9, 0] as [number, number, number], focal: 40 };
 
@@ -113,14 +113,14 @@ function contrast(image: Picture, mask: Picture) {
 }
 
 test('深度：灰階、近亮遠暗、範圍在鏡頭段內固定、主體有層次', async ({ studio }, info) => {
-  const still = { motionId: 'idle-a', startFrame: 300, ending: 'hold' } as const;
+  const still = motion('idle-a', { start: 300, ending: 'hold' });
   await studio.open(
     makeFixture({
       frames: 10,
       mannequins: [
-        mannequin('近', { position: [-0.8, 0, 1.2], motion: still }),
-        mannequin('遠', { position: [0.8, 0, -1.2], motion: still }),
-        mannequin('動', { position: [0, 0, -2.5], motion: { ...dance, motionId: 'run-female' } }),
+        mannequin('近', { position: [-0.8, 0, 1.2], motions: still }),
+        mannequin('遠', { position: [0.8, 0, -1.2], motions: still }),
+        mannequin('動', { position: [0, 0, -2.5], motions: motion('run-female') }),
       ],
       camera: wide,
     }),
@@ -144,7 +144,7 @@ test('深度：灰階、近亮遠暗、範圍在鏡頭段內固定、主體有�
 
 test('骨架：DWPose 配色、左右正確、不輸出臉部輪廓', async ({ studio }) => {
   const tpose = (heading: number) =>
-    makeFixture({ mannequins: [mannequin('甲', { heading, motion: { motionId: 'idle-a', startFrame: 0, ending: 'loop' } })] });
+    makeFixture({ mannequins: [mannequin('甲', { heading })] });
   await studio.open(tpose(0));
   const front = await studio.picture('骨架', [1024, 576]);
   expect(front.at(5, 5)).toEqual([0, 0, 0]);
@@ -171,16 +171,22 @@ for (const [preset, orientation, frames, expected] of [
     await studio.open(makeFixture({ frames, camera: { orientation, keys: [key(0), key(frames - 1, { position: [0, 1.2, 4] })] } }));
     const dialog = await studio.setOutput({ passes: ['深度'], preset, format: 'MP4（H.264）' });
     const summary = dialog.getByTestId('output-summary');
+    // 243 格的整段超過一檔，另外指定剛好一檔的範圍
+    const range = frames === 243 ? { startFrame: 100, endFrame: 220 } : {};
+    if (frames === 243) {
+      await expect(summary).toContainText('個檔案');
+      await expect(summary).toContainText('超過');
+      await studio.setOutput({ passes: ['深度'], preset, format: 'MP4（H.264）', ...range });
+    }
     await expect(summary).toContainText(`${expected.width}×${expected.height}，${expected.frames} 格，${expected.fps} fps`);
-    if (frames === 243) await expect(summary).toContainText('超過');
     if (frames === 30 || frames === 60) await expect(summary).toContainText('調整為');
-    const file = await studio.output({ passes: ['深度'], preset, format: 'MP4（H.264）', startFrame: frames === 243 ? 100 : undefined });
+    const file = await studio.output({ passes: ['深度'], preset, format: 'MP4（H.264）', ...range });
     expect(videoInfo(file)).toMatchObject({ codec: 'h264', ...expected });
   });
 }
 
 test('切換幀率時動作速度不變，起始格決定輸出範圍', async ({ studio }) => {
-  await studio.open(makeFixture({ frames: 96, mannequins: [mannequin('甲', { motion: dance })] }));
+  await studio.open(makeFixture({ frames: 96, mannequins: [mannequin('甲', { motions: dance })] }));
   const at = async (fps: number, startFrame: number) =>
     decode(await studio.output({ passes: ['角色色塊'], size: [320, 180], fps, startFrame, frames: fps + 1, format: 'MP4（H.264）' }));
   const [slow, fast] = [await at(12, 0), await at(24, 0)];
@@ -194,7 +200,7 @@ test('柔光箱影片：靜止畫面不逐格閃爍', async ({ studio }) => {
   await studio.open(
     makeFixture({
       frames: 6,
-      mannequins: [mannequin('甲', { motion: { motionId: 'idle-a', startFrame: 100, ending: 'loop' } })],
+      mannequins: [mannequin('甲', { motions: motion('idle-a', { start: 100 }) })],
       lights: [light('柔', { kind: 'softbox', width: 1.5, height: 1.5 })],
     }),
   );

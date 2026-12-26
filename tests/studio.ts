@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test as base, type Dialog, type Page } from '@playwright/test';
 import { unzipSync } from 'fflate';
-import type { Camera, CameraKey, Light, Mannequin, Project, Prop } from '../src/project/types';
+import type { Camera, CameraKey, Light, Mannequin, MotionSegment, Project, Prop, Shot } from '../src/project/types';
 
 /** 所有測試的唯一接縫：真正的瀏覽器，操作介面，檢查下載的檔案。 */
 export const test = base.extend<{ studio: Studio }>({
@@ -101,8 +101,13 @@ export interface OutputOptions {
   format?: string;
   size?: [number, number];
   fps?: number;
+  /** 輸出的格數；換算成結束格。 */
   frames?: number;
   startFrame?: number;
+  endFrame?: number;
+  content?: '依切換剪接' | '每個機位各一份';
+  splitAtCuts?: boolean;
+  maxFrames?: number;
 }
 
 export class Studio {
@@ -176,8 +181,31 @@ export class Studio {
       await dialog.getByLabel(/^高度/).fill(String(o.size[1]));
     }
     if (o.fps) await dialog.getByLabel(/^幀率/).fill(String(o.fps));
-    if (o.frames) await dialog.getByLabel('格數').fill(String(o.frames));
-    if (o.startFrame !== undefined) await dialog.getByLabel('起始格').fill(String(o.startFrame));
+    // 找不到欄位時直接失敗，不可略過
+    const need = async (label: string) => {
+      const field = dialog.getByLabel(label, { exact: true });
+      await expect(field, `輸出視窗沒有「${label}」`).toBeVisible();
+      return field;
+    };
+    if (o.content) await (await need('內容')).selectOption({ label: o.content });
+    if (o.splitAtCuts !== undefined) await (await need('切換點分檔')).setChecked(o.splitAtCuts);
+    if (o.maxFrames !== undefined) await (await need('每檔上限')).selectOption(String(o.maxFrames));
+    // 視窗會記住上次的範圍，沒指定時還原成整個鏡頭段
+    const ranged = await dialog.getByLabel('結束格', { exact: true }).isVisible();
+    if (ranged || o.startFrame !== undefined) await (await need('起始格')).fill(String(o.startFrame ?? 0));
+    if (ranged || o.frames !== undefined || o.endFrame !== undefined) {
+      const field = await need('結束格');
+      const max = Number(await field.getAttribute('max'));
+      let end = o.endFrame ?? max;
+      if (o.frames !== undefined) {
+        const fps = o.fps ?? 24;
+        const count = Math.round((o.frames * 24) / fps);
+        expect(Math.round((count / 24) * fps), `${fps} fps 湊不出 ${o.frames} 格`).toBe(o.frames);
+        end = (o.startFrame ?? 0) + count - 1;
+      }
+      expect(end, '結束格超出鏡頭段').toBeLessThanOrEqual(max);
+      await field.fill(String(end));
+    }
     if (o.format) await dialog.getByLabel('格式').selectOption(o.format);
     return dialog;
   }
@@ -211,6 +239,10 @@ export function unzip(file: string, dir: string) {
 
 // ---- 固定的專案內容 ----
 
+/** 只有一段的動作。 */
+export const motion = (motionId: string, patch: Partial<MotionSegment> = {}): MotionSegment[] => [
+  { id: 's0', motionId, start: 0, offset: 0, ending: 'loop', blend: 0.3, ...patch },
+];
 export const mannequin = (id: string, patch: Partial<Mannequin> = {}): Mannequin => ({
   id,
   name: id,
@@ -220,32 +252,48 @@ export const mannequin = (id: string, patch: Partial<Mannequin> = {}): Mannequin
   roleColor: '#e02020',
   position: [0, 0, 0],
   heading: 0,
-  motion: { motionId: 'idle-a', startFrame: 0, ending: 'loop' },
+  motions: motion('idle-a'),
+  moves: [],
+  presence: null,
   ...patch,
 });
 export const prop = (id: string, patch: Partial<Prop> = {}): Prop => ({
-  id, name: id, kind: 'box', position: [0, 0.5, 0], rotation: [0, 0, 0], size: [1, 1, 1], color: '#b8b2a7', ...patch,
+  id, name: id, kind: 'box', position: [0, 0.5, 0], rotation: [0, 0, 0], size: [1, 1, 1], color: '#b8b2a7', moves: [], holds: [], presence: null, ...patch,
 });
 export const light = (id: string, patch: Partial<Light> = {}): Light => ({
   id, name: id, kind: 'spot', enabled: true, lumens: 6000, colorMode: 'kelvin', kelvin: 5600, rgb: '#ffffff',
-  position: [-2, 3, 2.5], target: [0, 0.8, 0], aimAt: null, beamAngle: 70, softness: 0.3, width: 1, height: 1, ...patch,
+  position: [-2, 3, 2.5], target: [0, 0.8, 0], aimAt: null, beamAngle: 70, softness: 0.3, width: 1, height: 1, presence: null, ...patch,
 });
 export const key = (frame: number, patch: Partial<CameraKey> = {}): CameraKey => ({
   id: `k${frame}`, frame, position: [0, 1.2, 5.6], target: [0, 0.9, 0], focal: 40, ...patch,
 });
 
-export function makeFixture(patch: Partial<Omit<Project, 'camera' | 'shot'>> & { camera?: Partial<Camera>; frames?: number } = {}): Project {
-  const { camera, frames = 24, ...rest } = patch;
+export const camera = (id: string, patch: Partial<Camera> = {}): Camera => ({
+  id, name: id, position: [0, 1.2, 5.6], target: [0, 0.9, 0], focal: 40, keys: [], track: null, ...patch,
+});
+
+type FixturePatch = Partial<Omit<Project, 'shot'>> & {
+  /** 只有一個機位時的簡寫。 */
+  camera?: Partial<Camera> & { orientation?: Shot['orientation'] };
+  cuts?: Shot['cuts'];
+  opening?: string;
+  frames?: number;
+};
+
+export function makeFixture(patch: FixturePatch = {}): Project {
+  const { camera: single = {}, cameras, cuts = [], opening, frames = 24, ...rest } = patch;
+  const { orientation = 'landscape', ...pose } = single;
+  const all = cameras ?? [camera('cam-a', { name: '機位 A', ...pose })];
   return {
     format: 'optiset',
-    version: 1,
+    version: 2,
     set: 'gray',
     mannequins: [mannequin('甲')],
     props: [],
     lights: [light('主燈'), light('補光', { kind: 'ambient', lumens: 700 })],
     importedMotions: [],
     ...rest,
-    camera: { orientation: 'landscape', position: [0, 1.2, 5.6], target: [0, 0.9, 0], focal: 40, keys: [], ...camera },
-    shot: { name: '測試鏡頭', frames },
+    cameras: all,
+    shot: { name: '測試鏡頭', frames, orientation, opening: opening ?? all[0].id, cuts },
   };
 }
