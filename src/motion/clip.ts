@@ -38,6 +38,7 @@ export function decodeMotion(data: MotionData): MotionClip {
   if (q.length !== data.frames * data.joints.length * 4 || hips.length !== data.frames * 3 || data.frames < 1) {
     throw new Error('動作資料長度不正確');
   }
+  if (!(data.fps > 0) || !hips.every((v) => Math.abs(v) < 1000)) throw new Error('動作資料的數值不正確');
   return { ...data, rotations: Float32Array.from(q, (v) => v / 32767), hips };
 }
 

@@ -115,7 +115,9 @@ function joinList(plan: OutputPlan, project: Project) {
     const seconds = (t: number) => (t / TIMELINE_FPS).toFixed(3);
     return [part.name, cameras.join('＋'), seconds(first.time), seconds(last.time), part.frames.length, part.overlap, part.extra];
   });
-  const quote = (v: string | number) => `"${String(v).replace(/"/g, '""').replace(/^[=+\-@]/, "'$&")}"`;
+  // 名稱可能來自別人的專案檔；避免試算表把它當成公式執行
+  const plain = (v: string) => v.replace(/\p{Cc}/gu, ' ').replace(/^(?=\s*[=+\-@＝＋－＠])/u, "'");
+  const quote = (v: string | number) => `"${(typeof v === 'number' ? String(v) : plain(v)).replace(/"/g, '""')}"`;
   const header = ['檔案', '機位', '開始秒數', '結束秒數', '格數', '開頭與前一檔重疊的格數', '結尾可裁掉的格數'];
   return new TextEncoder().encode(`\uFEFF${[header, ...rows].map((row) => row.map(quote).join(',')).join('\r\n')}\r\n`);
 }

@@ -182,6 +182,7 @@ export function parseProject(text: string): Project {
     o.holds.forEach((h, n) => {
       const at = `道具[${i}].holds[${n}]`;
       check(h, makeHold(), at);
+      near(h.offset);
       oneOf(h.hand, ['left', 'right'], `${at}.hand`);
       checkPresence([{ start: h.start, end: h.end }], at);
     });

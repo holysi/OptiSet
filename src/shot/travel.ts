@@ -119,9 +119,11 @@ function makeLeg(move: Move, from: Vec3, heading: number, t0: number, natural: n
     return want + wrapAngle(heading - want) * (1 - smooth(distance / Math.min(TURN_IN, length / 2)));
   };
   let minRadius = Infinity;
-  for (let s = 0.2; s < length; s += 0.2) {
-    const turn = Math.abs(wrapAngle(pathAt(s).direction - pathAt(s - 0.2).direction));
-    if (turn > 1e-3) minRadius = Math.min(minRadius, 0.2 / turn);
+  // 路線異常地長時放大取樣間隔，計算量才有上限
+  const step = Math.max(0.2, length / 5000);
+  for (let s = step; s < length; s += step) {
+    const turn = Math.abs(wrapAngle(pathAt(s).direction - pathAt(s - step).direction));
+    if (turn > 1e-3) minRadius = Math.min(minRadius, step / turn);
   }
   return { move, t0, t1: t0 + seconds * TIMELINE_FPS, length, natural, speed, minRadius, from, startHeading: heading, distanceAt, pathAt, headingAt };
 }

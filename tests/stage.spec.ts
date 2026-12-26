@@ -270,10 +270,14 @@ test('補格時整段都在的物件不會消失，之後才開始的內容不�
 
 test('同名的機位各自輸出成不同的檔案', async ({ studio }, info) => {
   const project = twoCameras();
-  project.cameras[1].name = '機位 A';
+  for (const c of project.cameras) c.name = ' =1+1';
   await studio.open(project);
   const files = unzip(await studio.output({ passes: ['角色色塊'], size: [320, 180], format: 'MP4（H.264）', content: '每個機位各一份' }), info.outputPath());
   expect(files.filter((f) => f.name.endsWith('.mp4'))).toHaveLength(2);
+  // 名稱不可被試算表當成公式
+  const list = fs.readFileSync(files.find((f) => f.name.endsWith('.csv'))!.file, 'utf8');
+  expect(list).toContain(`"' =1+1"`);
+  expect(list).not.toMatch(/"\s*=/);
 });
 
 test('在路線上加入轉彎點有上限，存檔後仍可開啟；復原後不留下失效的選取', async ({ studio, page }) => {

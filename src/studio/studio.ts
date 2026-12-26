@@ -537,7 +537,7 @@ export class Studio {
       this.poseAt(project, this.frame);
     }
     return legs.map((leg) => {
-      const n = Math.max(12, Math.ceil(leg.length * 12));
+      const n = Math.min(5000, Math.max(12, Math.ceil(leg.length * 12)));
       return {
         moveId: leg.move.id,
         points: Array.from({ length: n + 1 }, (_, i) => leg.pathAt((leg.length * i) / n).position),
