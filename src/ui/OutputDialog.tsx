@@ -159,7 +159,7 @@ export function OutputDialog() {
             <p className="mt-1 text-key">這個瀏覽器無法編碼 H.264 影片，請改選 PNG 序列。</p>
           )}
           {settings.preset === 'wan' && (passes.includes('roles') || passes.includes('lit')) && (
-            <p className="mt-1 text-ink-400">Wan 2.2 Fun Control 支援深度與骨架控制；沒有把打光與角色色塊列為控制類型。</p>
+            <p className="mt-1 text-ink-400">Wan 2.2 Fun Control 請用深度或骨架；打光與角色色塊會讓人物變成假人或色塊，不會變成真人。</p>
           )}
           {kind === 'video' && format === 'mp4' && passes.includes('roles') && (
             <p className="mt-1 text-ink-400">MP4 會讓角色色塊的邊緣混色；需要精準顏色時請選 PNG 序列。</p>
