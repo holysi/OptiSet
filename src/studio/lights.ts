@@ -66,12 +66,13 @@ export class StudioLight {
     this.object.add(this.light);
   }
 
-  update(data: Light, target: Vec3) {
+  /** lit 為 false 時不發光，但保留在場景中；燈數改變會讓所有材質重新編譯，播放時會停頓。 */
+  update(data: Light, target: Vec3, lit = true) {
     const { light } = this;
     light.visible = data.enabled;
     lightColor(data, light.color);
     if (light instanceof AmbientLight) {
-      light.intensity = (EXPOSURE * data.lumens) / AMBIENT_AREA;
+      light.intensity = lit ? (EXPOSURE * data.lumens) / AMBIENT_AREA : 0;
       return;
     }
     light.position.set(...data.position);
@@ -92,6 +93,7 @@ export class StudioLight {
       const k = 1 / Math.sqrt(Math.PI);
       this.filter!.halfSize.value.set(data.width * k, data.height * k);
     }
+    if (!lit) light.intensity = 0;
   }
 
   dispose() {

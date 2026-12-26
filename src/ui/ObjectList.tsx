@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { LIGHT_LABEL, PROP_LABEL, makeLight, makeMannequin, makeProp } from '../project/defaults';
-import { addObject, edit, patchObject, select, useStore } from '../project/store';
+import { addCamera, addObject, edit, patchObject, select, useStore } from '../project/store';
 import {
+  MAX_CAMERAS,
   MAX_LIGHTS,
   MAX_MANNEQUINS,
   type LightKind,
@@ -9,7 +10,9 @@ import {
   type PropKind,
   type SetKind,
 } from '../project/types';
+import { onAirAt } from '../shot/camera';
 import { SET_LABEL } from '../studio/set';
+import { useUi } from './uiStore';
 
 const SWATCH: Record<SetKind, string> = { white: '#f2f2f0', gray: '#8a8c8f', black: '#17181a', green: '#1f9c35' };
 
@@ -44,7 +47,9 @@ function Item(p: { kind: ObjectKind; id: string; name: string; swatch?: string; 
 
 export function ObjectList() {
   const project = useStore((s) => s.project);
-  const { mannequins, lights, props } = project;
+  const { mannequins, lights, props, cameras } = project;
+  const studio = useUi((s) => s.studio);
+  const onAir = useStore((s) => onAirAt(s.project.shot, Math.round(s.frame)));
   const [fullCast, fullLights] = [mannequins.length >= MAX_MANNEQUINS, lights.length >= MAX_LIGHTS];
   return (
     <nav aria-label="棚內物件" className="overflow-y-auto border-r border-ink-800 bg-ink-900">
@@ -140,10 +145,26 @@ export function ObjectList() {
         </div>
       </Group>
 
-      <Group title="相機">
+      <Group title="機位" note={`${cameras.length}/${MAX_CAMERAS}`}>
         <ul>
-          <Item kind="camera" id="camera" name="拍攝相機" />
+          {cameras.map((c) => (
+            <Item
+              key={c.id}
+              kind="camera"
+              id={c.id}
+              name={c.name}
+              extra={cameras.length > 1 && c.id === onAir && <span className="px-2 text-[#ff8a80]">上鏡</span>}
+            />
+          ))}
         </ul>
+        <button
+          className="btn w-full text-ink-300"
+          title="以目前的編輯視角建立"
+          disabled={!studio || cameras.length >= MAX_CAMERAS}
+          onClick={() => addCamera(studio!.editorPose())}
+        >
+          新增機位
+        </button>
       </Group>
     </nav>
   );

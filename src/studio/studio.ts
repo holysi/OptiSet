@@ -2,12 +2,15 @@ import {
   BoxGeometry,
   Color,
   CylinderGeometry,
+  Euler,
   Mesh,
   MeshBasicNodeMaterial,
   MeshStandardNodeMaterial,
   NeutralToneMapping,
   Object3D,
   PerspectiveCamera,
+  Plane,
+  Quaternion,
   Raycaster,
   RenderTarget,
   Scene,
@@ -21,14 +24,16 @@ import {
 import { positionView, uniform, vec3 } from 'three/tsl';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
-import { decodeMotion, samplePose, type MotionClip } from '../motion/clip';
-import { loadLibraryMotion } from '../motion/library';
+import { clipDrift, conform, decodeMotion, motionSeconds, type MotionClip } from '../motion/clip';
+import { DEFAULT_IDLE, DEFAULT_WALK, loadLibraryMotion } from '../motion/library';
 import type { Pass } from '../output/passes';
-import { TIMELINE_FPS, type Light, type Project, type PropKind, type Selection, type Vec3 } from '../project/types';
-import { cameraAt, verticalFov } from '../shot/camera';
-import { HELPER_LAYER, LightIcon, makeHelpers, toHelperLayer } from './helpers';
+import type { Hold, Light, Mannequin, Project, Prop, PropKind, Selection, Vec3 } from '../project/types';
+import { onAirAt, shotPoseAt, trackOffset, verticalFov } from '../shot/camera';
+import { chestAt, isPresent, mannequinAt, mannequinLegs, type TravelLeg } from '../shot/travel';
+import { CameraRig, HELPER_LAYER, LightIcon, makeHelpers, toHelperLayer, type RoutePath } from './helpers';
 import { StudioLight } from './lights';
 import { MannequinActor, loadBody } from './mannequin';
+import { Performer, type PropState } from './perform';
 import { makeSet } from './set';
 import { drawSkeletons } from './skeletonPass';
 import { shadowSamples } from './softShadow';
@@ -41,15 +46,29 @@ export interface Rect {
   width: number;
   height: number;
 }
+/** 位移路線上的一點：via 為轉彎點的編號，null 為目的地。 */
+export interface RoutePoint {
+  moveId: string;
+  via: number | null;
+}
 export interface GizmoChange {
   selection: Selection;
   mode: GizmoMode;
+  /** 有值時，拖曳的是路線上的這一點，而不是物件的起始位置。 */
+  route: RoutePoint | null;
+  /** 有值時，道具在手上；拖曳改變的是相對於手的位置與角度。 */
+  hold: Pick<Hold, 'id' | 'offset' | 'rotation'> | null;
   position: Vec3;
   rotation: Vec3;
   scale: Vec3;
 }
 export interface StudioEvents {
   onPick(selection: Selection | null): void;
+  onRoutePick(point: RoutePoint): void;
+  /** 在路線上點一下：在第 index 個轉彎點之前插入新的轉彎點。 */
+  onRouteInsert(moveId: string, index: number, position: Vec3): void;
+  /** 選位置時點了地面。 */
+  onGround(position: Vec3): void;
   onGizmo(change: GizmoChange): void;
   onGizmoStart(): void;
   onGizmoEnd(): void;
@@ -85,23 +104,45 @@ function flatMaterial(hex: string) {
 }
 
 const vec = (v: Vector3): Vec3 => [v.x, v.y, v.z];
+const degrees = (e: Euler): Vec3 => [e.x * DEG, e.y * DEG, e.z * DEG];
+const UP = new Vector3(0, 1, 0);
+const GROUND = new Plane(UP, 0);
+const dist = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+/** 點擊離路線這麼近（像素）就算點在路線上。 */
+const ROUTE_HIT = 9;
+
+export interface Views {
+  editor: Rect | null;
+  /** 依序繪製的機位畫面。 */
+  cameras: { id: string; rect: Rect }[];
+}
+/** 一段連續畫面：同一個機位的一串格，共用同一組深度範圍。 */
+export interface OutputTake {
+  cameraId: string;
+  frames: number[];
+}
 
 export class Studio {
   private readonly renderer: WebGPURenderer;
   private readonly scene = new Scene();
   private readonly editorCamera = new PerspectiveCamera(45, 1, 0.05, 80);
-  private readonly shotCamera = new PerspectiveCamera(30, 16 / 9, 0.05, 80);
+  private readonly rigs = new Map<string, CameraRig>();
   private readonly set = makeSet();
-  private readonly helpers = makeHelpers(this.shotCamera);
+  private readonly helpers = makeHelpers();
   private readonly actors = new Map<string, MannequinActor>();
   private readonly props = new Map<string, PropActor>();
   private readonly lights = new Map<string, { light: StudioLight; icon: LightIcon }>();
   private readonly clips = new Map<string, MotionClip>();
   private readonly failedClips = new Set<string>();
+  private readonly performer = new Performer((project, id) => this.clips.get(this.clipKey(project, id)));
+  private readonly propStates = new Map<string, PropState>();
   private readonly depthNear = uniform(1);
   private readonly depthFar = uniform(10);
   private readonly depthMaterial = new MeshBasicNodeMaterial({ toneMapped: false });
   private readonly blackMaterial = flatMaterial('#000000');
+  /** 不在場的物件：只在編輯視角以半透明顯示。 */
+  private readonly ghostMaterial = new MeshBasicNodeMaterial({ color: '#aeb8c8', transparent: true, opacity: 0.22, depthWrite: false });
+  private takes: { cameraId: string; near: number; far: number }[] = [];
   private readonly roleMaterials = new Map<string, MeshBasicNodeMaterial>();
   private dataTarget: RenderTarget | null = null;
   private readonly proxy = new Object3D();
@@ -110,8 +151,11 @@ export class Studio {
   private project: Project | null = null;
   private selection: Selection | null = null;
   private mode: GizmoMode = 'move';
+  private point: RoutePoint | null = null;
+  private placing = false;
+  private routes: RoutePath[] = [];
   private frame = 0;
-  private views: { editor: Rect | null; camera: Rect | null } = { editor: null, camera: null };
+  private views: Views = { editor: null, cameras: [] };
   private dirty = true;
   private busy = false;
   private disposed = false;
@@ -173,14 +217,7 @@ export class Studio {
     });
     this.gizmo.addEventListener('objectChange', () => {
       if (!this.selection) return;
-      const { position, rotation, scale } = this.proxy;
-      this.events.onGizmo({
-        selection: this.selection,
-        mode: this.mode,
-        position: vec(position),
-        rotation: [rotation.x * DEG, rotation.y * DEG, rotation.z * DEG],
-        scale: vec(scale),
-      });
+      this.events.onGizmo(this.gizmoChange(this.selection));
     });
 
     let down: { x: number; y: number } | null = null;
@@ -191,8 +228,79 @@ export class Studio {
       if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4) return;
       const r = area.getBoundingClientRect();
       const ndc = new Vector2(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2);
-      this.events.onPick(this.pick(ndc));
+      if (this.placing) {
+        const ray = new Raycaster();
+        ray.setFromCamera(ndc, this.editorCamera);
+        const p = ray.ray.intersectPlane(GROUND, new Vector3());
+        if (p && Math.hypot(p.x, p.z) < 20) this.events.onGround([p.x, 0, p.z]);
+        return;
+      }
+      if (!this.pickRoute(ndc, r)) this.events.onPick(this.pick(ndc));
     });
+  }
+
+  /** 把手拖曳後的位置，換算成專案裡的數值。 */
+  private gizmoChange(selection: Selection): GizmoChange {
+    const { proxy, mode } = this;
+    const { position, rotation, scale } = proxy;
+    const change: GizmoChange = { selection, mode, route: this.point, hold: null, position: vec(position), rotation: degrees(rotation), scale: vec(scale) };
+    const project = this.project!;
+    if (this.point) return change;
+    if (selection.kind === 'camera') {
+      const camera = project.cameras.find((o) => o.id === selection.id);
+      if (camera) change.position = vec(position.clone().sub(new Vector3(...trackOffset(project, camera, this.frame))));
+    } else if (selection.kind === 'mannequin') {
+      const m = project.mannequins.find((o) => o.id === selection.id)!;
+      const { leg } = mannequinAt(project, m, this.frame);
+      if (leg >= 0) change.route = { moveId: mannequinLegs(project, m)[leg].move.id, via: null };
+    } else if (selection.kind === 'prop') {
+      const state = this.propStates.get(selection.id);
+      const holder = state?.hold && this.actors.get(state.hold.mannequinId);
+      if (state?.hold && holder) {
+        const grip = holder.grip(state.hold.hand);
+        const back = grip.rotation.clone().invert();
+        const own = back.clone().multiply(proxy.quaternion);
+        change.hold = {
+          id: state.hold.id,
+          offset: vec(position.clone().sub(grip.position).applyQuaternion(back)),
+          rotation: degrees(new Euler().setFromQuaternion(own)),
+        };
+      } else if (state) {
+        if (state.leg) change.route = { moveId: state.leg.move.id, via: null };
+        if (state.heading) {
+          const base = new Quaternion().setFromAxisAngle(UP, -state.heading).multiply(proxy.quaternion);
+          change.rotation = degrees(new Euler().setFromQuaternion(base));
+        }
+      }
+    }
+    return change;
+  }
+
+  /** 點在轉彎點、目的地或路線上時處理並回傳 true。 */
+  private pickRoute(ndc: Vector2, area: DOMRect) {
+    if (this.routes.length === 0) return false;
+    const ray = new Raycaster();
+    ray.layers.enableAll();
+    ray.setFromCamera(ndc, this.editorCamera);
+    const hit = ray.intersectObjects(this.helpers.routes.handles, false)[0];
+    if (hit) {
+      this.events.onRoutePick(hit.object.userData.route as RoutePoint);
+      return true;
+    }
+    let best = { distance: ROUTE_HIT, moveId: '', index: 0, position: [0, 0, 0] as Vec3 };
+    for (const route of this.routes) {
+      route.points.forEach((p, i) => {
+        const at = new Vector3(...p).project(this.editorCamera);
+        const distance = Math.hypot(((at.x - ndc.x) * area.width) / 2, ((at.y - ndc.y) * area.height) / 2);
+        if (at.z > 1 || distance >= best.distance) return;
+        // 轉彎點依路線順序排列；數出這個位置之前有幾個
+        const nearest = (q: Vec3) => route.points.reduce((k, o, n) => (dist(o, q) < dist(route.points[k], q) ? n : k), 0);
+        best = { distance, moveId: route.moveId, index: route.via.filter((q) => nearest(q) < i).length, position: p };
+      });
+    }
+    if (!best.moveId) return false;
+    this.events.onRouteInsert(best.moveId, best.index, best.position);
+    return true;
   }
 
   private pick(ndc: Vector2): Selection | null {
@@ -200,7 +308,7 @@ export class Studio {
     ray.layers.enableAll();
     ray.setFromCamera(ndc, this.editorCamera);
     // 燈具與相機的圖示優先，避免被大型物件擋住
-    const icons = [this.helpers.cameraHandle, ...[...this.lights.values()].filter((l) => l.icon.object.visible).map((l) => l.icon.handle)];
+    const icons = [...[...this.rigs.values()].map((c) => c.handle), ...[...this.lights.values()].filter((l) => l.icon.object.visible).map((l) => l.icon.handle)];
     const targets = [...[...this.actors.values()].flatMap((a) => a.meshes), ...[...this.props.values()].map((p) => p.mesh)];
     const hit = ray.intersectObjects(icons, false)[0] ?? ray.intersectObjects(targets, false)[0];
     return (hit?.object.userData.pick as Selection | undefined) ?? null;
@@ -214,6 +322,7 @@ export class Studio {
     this.set.setKind(project.set);
     this.syncProps(project);
     this.syncLights(project);
+    this.syncCameras(project);
     this.applyFrame();
     this.syncing = this.syncMannequins(project).then(() => {
       if (this.project === project) this.applyFrame();
@@ -227,6 +336,7 @@ export class Studio {
       if (!data || data.body !== actor.body) {
         actor.dispose();
         this.actors.delete(id);
+        this.performer.reset();
       }
     }
     for (const id of this.clips.keys()) {
@@ -241,10 +351,27 @@ export class Studio {
         for (const mesh of actor.meshes) mesh.userData.pick = { kind: 'mannequin', id: data.id } satisfies Selection;
         this.actors.set(data.id, actor);
         this.scene.add(actor.object);
+        this.performer.reset();
       }
-      await this.loadClip(project, data.motion.motionId);
+      const ids = new Set(data.motions.map((s) => s.motionId));
+      if (data.moves.length > 0) ids.add(DEFAULT_WALK);
+      await Promise.all([...ids].map((id) => this.loadClip(project, id)));
     });
-    await Promise.all(jobs);
+    await Promise.all([this.loadClip(project, DEFAULT_IDLE), ...jobs]);
+  }
+
+  private syncCameras(project: Project) {
+    for (const [id, rig] of this.rigs) {
+      if (project.cameras.some((c) => c.id === id)) continue;
+      rig.dispose();
+      this.rigs.delete(id);
+    }
+    for (const { id } of project.cameras) {
+      if (this.rigs.has(id)) continue;
+      const rig = new CameraRig(id);
+      this.rigs.set(id, rig);
+      this.scene.add(rig.object);
+    }
   }
 
   private clipKey(project: Project, motionId: string) {
@@ -256,7 +383,11 @@ export class Studio {
     if (this.clips.has(key)) return;
     const imported = project.importedMotions.find((m) => m.id === motionId);
     try {
-      this.clips.set(key, imported ? decodeMotion(imported.data) : await loadLibraryMotion(motionId));
+      const clip = imported
+        ? conform(decodeMotion(imported.data), (await loadLibraryMotion(DEFAULT_IDLE)).joints)
+        : await loadLibraryMotion(motionId);
+      this.clips.set(key, clip);
+      this.performer.reset();
       this.failedClips.delete(key);
     } catch (e) {
       if (!this.failedClips.has(key)) {
@@ -287,8 +418,6 @@ export class Studio {
         this.scene.add(mesh);
       }
       actor.material.color.set(data.color);
-      actor.mesh.position.set(...data.position);
-      actor.mesh.rotation.set(data.rotation[0] / DEG, data.rotation[1] / DEG, data.rotation[2] / DEG);
       actor.mesh.scale.set(...data.size);
     }
   }
@@ -309,9 +438,9 @@ export class Studio {
     }
   }
 
-  private lightTarget(project: Project, light: Light): Vec3 {
+  private lightTarget(project: Project, light: Light, frame: number): Vec3 {
     const m = light.aimAt && project.mannequins.find((o) => o.id === light.aimAt);
-    return m ? [m.position[0], m.position[1] + m.height * 0.75, m.position[2]] : light.target;
+    return m ? chestAt(project, m, frame) : light.target;
   }
 
   setFrame(frame: number) {
@@ -319,13 +448,20 @@ export class Studio {
     this.applyFrame();
   }
 
-  setSelection(selection: Selection | null, mode: GizmoMode) {
+  setSelection(selection: Selection | null, mode: GizmoMode, point: RoutePoint | null = null) {
     this.selection = selection;
     this.mode = mode;
+    this.point = point;
     this.applyFrame();
   }
 
-  setViews(views: { editor: Rect | null; camera: Rect | null }) {
+  /** 進入或離開「點地面選位置」。 */
+  setPlacing(placing: boolean) {
+    this.placing = placing;
+    this.applyFrame();
+  }
+
+  setViews(views: Views) {
     this.views = views;
     this.dirty = true;
   }
@@ -335,46 +471,93 @@ export class Studio {
     const { project } = this;
     if (!project) return;
     this.poseAt(project, this.frame);
-
     for (const data of project.lights) {
-      const entry = this.lights.get(data.id);
-      if (!entry) continue;
-      const target = this.lightTarget(project, data);
-      entry.light.update(data, target);
-      entry.icon.update(data, new Vector3(...target), this.selection?.kind === 'light' && this.selection.id === data.id);
+      const lit = isPresent(data.presence, this.frame);
+      const target = new Vector3(...this.lightTarget(project, data, this.frame));
+      this.lights.get(data.id)?.icon.update(data, target, this.selection?.kind === 'light' && this.selection.id === data.id, lit);
     }
     this.updateHelpers(project);
     this.dirty = true;
   }
 
   private poseAt(project: Project, frame: number) {
+    const actorOf = (id: string) => this.actors.get(id);
+    // 放開道具的位置取決於那一格的手，須在擺好目前這格之前算好
+    const phases = project.props.map((data) => this.performer.prepareProp(project, data, actorOf));
     for (const data of project.mannequins) {
       const actor = this.actors.get(data.id);
       if (!actor) continue;
-      actor.update(data);
-      const clip = this.clips.get(this.clipKey(project, data.motion.motionId));
-      if (clip) {
-        const seconds = (frame - data.motion.startFrame) / TIMELINE_FPS;
-        // 開始時間未到前，停在動作的第一個姿勢
-        actor.applyPose(clip.joints, samplePose(clip, Math.max(0, seconds), data.motion.ending));
-      }
+      this.performer.pose(project, data, actor, frame);
+      this.setPresent(actor.meshes, actor.material, isPresent(data.presence, frame));
     }
-    const pose = cameraAt(project.camera, frame);
-    this.shotCamera.position.set(...pose.position);
-    this.shotCamera.lookAt(...pose.target);
-    this.shotCamera.userData.focal = pose.focal;
-    this.shotCamera.fov = verticalFov(pose.focal, this.shotCamera.aspect);
-    this.shotCamera.updateProjectionMatrix();
+    project.props.forEach((data, i) => {
+      const { mesh, material } = this.props.get(data.id)!;
+      const state = this.performer.propAt(project, data, phases[i], frame, actorOf);
+      this.propStates.set(data.id, state);
+      mesh.position.copy(state.position);
+      mesh.quaternion.copy(state.rotation);
+      this.setPresent([mesh], material, state.visible);
+    });
+    for (const data of project.lights) {
+      this.lights.get(data.id)?.light.update(data, this.lightTarget(project, data, frame), isPresent(data.presence, frame));
+    }
+    for (const data of project.cameras) {
+      const rig = this.rigs.get(data.id)!;
+      const pose = shotPoseAt(project, data, frame);
+      rig.camera.position.set(...pose.position);
+      rig.camera.lookAt(...pose.target);
+      rig.focal = pose.focal;
+      rig.camera.fov = verticalFov(pose.focal, rig.camera.aspect);
+      rig.camera.updateProjectionMatrix();
+    }
+  }
+
+  /** 不在場的物件移到編輯輔助圖層，機位與輸出就看不到，也不投影。 */
+  private setPresent(meshes: Mesh[], material: Material, present: boolean) {
+    for (const mesh of meshes) {
+      mesh.layers.set(present ? 0 : HELPER_LAYER);
+      mesh.castShadow = present;
+      mesh.material = present ? material : this.ghostMaterial;
+    }
+  }
+
+  private presentIn(project: Project, frame: number) {
+    return {
+      mannequins: project.mannequins.filter((m) => isPresent(m.presence, frame)),
+      props: project.props.filter((o) => this.propStates.get(o.id)?.visible),
+    };
+  }
+
+  private routesOf(project: Project, mannequin: Mannequin | undefined, prop: Prop | undefined): RoutePath[] {
+    let legs: TravelLeg[] = [];
+    if (mannequin) legs = mannequinLegs(project, mannequin);
+    else if (prop?.moves.length) {
+      legs = this.performer.prepareProp(project, prop, (id) => this.actors.get(id)).flatMap((p) => p.legs);
+      // 取得放開的位置會擺動假人，擺回目前這格
+      this.poseAt(project, this.frame);
+    }
+    return legs.map((leg) => {
+      const n = Math.min(5000, Math.max(12, Math.ceil(leg.length * 12)));
+      return {
+        moveId: leg.move.id,
+        points: Array.from({ length: n + 1 }, (_, i) => leg.pathAt((leg.length * i) / n).position),
+        via: leg.move.via,
+        to: leg.move.to,
+      };
+    });
   }
 
   private updateHelpers(project: Project) {
-    const { ring, box, camera, cameraHandle } = this.helpers;
+    const { ring, box, routes } = this.helpers;
     const s = this.selection;
     const mannequin = s?.kind === 'mannequin' ? project.mannequins.find((m) => m.id === s.id) : undefined;
     const prop = s?.kind === 'prop' ? project.props.find((p) => p.id === s.id) : undefined;
     const light = s?.kind === 'light' ? project.lights.find((l) => l.id === s.id) : undefined;
     ring.visible = !!mannequin;
-    if (mannequin) ring.position.set(mannequin.position[0], mannequin.position[1] + 0.006, mannequin.position[2]);
+    const standing = mannequin && mannequinAt(project, mannequin, this.frame);
+    if (standing) ring.position.set(standing.position[0], standing.position[1] + 0.006, standing.position[2]);
+    this.routes = this.routesOf(project, mannequin, prop);
+    routes.update(this.routes, this.point);
     box.visible = !!prop;
     if (prop) {
       const mesh = this.props.get(prop.id)!.mesh;
@@ -382,15 +565,14 @@ export class Studio {
       box.rotation.copy(mesh.rotation);
       box.scale.copy(mesh.scale);
     }
-    this.shotCamera.updateMatrixWorld();
-    cameraHandle.position.copy(this.shotCamera.position);
-    cameraHandle.quaternion.copy(this.shotCamera.quaternion);
-    camera.visible = s?.kind === 'camera';
+    const onAir = onAirAt(project.shot, this.frame);
+    for (const [id, rig] of this.rigs) rig.update(s?.kind === 'camera' && s.id === id, project.cameras.length > 1 && id === onAir);
 
     // 操作把手
     const { gizmo, proxy, mode } = this;
     const movable = mannequin ?? prop ?? (light && light.kind !== 'ambient' ? light : undefined);
-    if (!movable && s?.kind !== 'camera') {
+    const camera = s?.kind === 'camera' ? project.cameras.find((c) => c.id === s.id) : undefined;
+    if (this.placing || (!movable && !camera)) {
       gizmo.detach();
       return;
     }
@@ -399,22 +581,29 @@ export class Studio {
       proxy.rotation.order = mannequin ? 'YXZ' : 'XYZ';
       proxy.rotation.set(0, 0, 0);
       proxy.scale.set(1, 1, 1);
-      if (s?.kind === 'camera') {
-        const pose = cameraAt(project.camera, this.frame);
+      const route = this.point && this.routes.find((o) => o.moveId === this.point!.moveId);
+      if (route) {
+        proxy.position.set(...(this.point!.via === null ? route.to : (route.via[this.point!.via] ?? route.to)));
+      } else if (camera) {
+        const pose = shotPoseAt(project, camera, this.frame);
         proxy.position.set(...(mode === 'aim' ? pose.target : pose.position));
       } else if (light) {
-        proxy.position.set(...(mode === 'aim' ? this.lightTarget(project, light) : light.position));
-      } else if (mannequin) {
-        proxy.position.set(...mannequin.position);
+        proxy.position.set(...(mode === 'aim' ? this.lightTarget(project, light, this.frame) : light.position));
+      } else if (standing) {
+        // 走完或正在走時，把手放在這次位移的目的地
+        const leg = standing.leg >= 0 ? mannequinLegs(project, mannequin)[standing.leg] : null;
+        proxy.position.set(...(leg ? leg.move.to : mannequin.position));
         proxy.rotation.y = mannequin.heading / DEG;
       } else if (prop) {
-        proxy.position.set(...prop.position);
-        proxy.rotation.set(prop.rotation[0] / DEG, prop.rotation[1] / DEG, prop.rotation[2] / DEG);
+        const state = this.propStates.get(prop.id)!;
+        proxy.position.copy(state.leg ? new Vector3(...state.leg.move.to) : state.position);
+        proxy.quaternion.copy(state.rotation);
         proxy.scale.set(...prop.size);
       }
     }
-    const canRotate = !!(mannequin || prop);
-    const gizmoMode = mode === 'rotate' && canRotate ? 'rotate' : mode === 'scale' && prop ? 'scale' : 'translate';
+    // 走動中的面向由路線決定，只有起始面向可以旋轉
+    const canRotate = !this.point && !!(prop || (standing && standing.leg < 0));
+    const gizmoMode = mode === 'rotate' && canRotate ? 'rotate' : mode === 'scale' && prop && !this.point ? 'scale' : 'translate';
     gizmo.setMode(gizmoMode);
     const yOnly = gizmoMode === 'rotate' && !!mannequin;
     gizmo.showX = gizmo.showZ = !yOnly;
@@ -451,21 +640,41 @@ export class Studio {
     }
     renderer.setScissorTest(true);
     renderer.autoClear = true;
-    for (const [camera, rect] of [
-      [this.editorCamera, this.views.editor],
-      [this.shotCamera, this.views.camera],
-    ] as const) {
-      if (!rect || rect.width < 2 || rect.height < 2) continue;
+    const shots = this.views.cameras.flatMap(({ id, rect }) => ({ rig: this.rigs.get(id), rect }));
+    for (const { rig, rect } of [{ rig: null, rect: this.views.editor }, ...shots]) {
+      if (rig === undefined || !rect || rect.width < 2 || rect.height < 2) continue;
+      const camera = rig?.camera ?? this.editorCamera;
       camera.aspect = rect.width / rect.height;
-      if (camera === this.shotCamera) camera.fov = verticalFov(camera.userData.focal as number, camera.aspect);
+      if (rig) camera.fov = verticalFov(rig.focal, camera.aspect);
       camera.updateProjectionMatrix();
-      if (camera === this.shotCamera) this.helpers.camera.update();
+      rig?.refreshFrustum();
       renderer.setViewport(rect.x, rect.y, rect.width, rect.height);
       renderer.setScissor(rect.x, rect.y, rect.width, rect.height);
       renderer.render(this.scene, camera);
       renderer.autoClear = false;
     }
     renderer.autoClear = true;
+  }
+
+  /** 走路動作的自然速度（公尺／秒，身高 1.68 公尺）；找不到明確的著地時為 null。 */
+  estimateWalkSpeed(motionId: string): number | null {
+    const { project } = this;
+    const user = project?.mannequins.find((m) => this.actors.has(m.id) && m.motions.some((s) => s.motionId === motionId));
+    const clip = project && this.clips.get(this.clipKey(project, motionId));
+    if (!user || !clip) return null;
+    const actor = this.actors.get(user.id)!;
+    const drift = clipDrift(clip);
+    const speed = drift ? Math.hypot(...drift) / Math.max(motionSeconds(clip), 0.1) : this.performer.gait(actor, clip).speed;
+    this.applyFrame();
+    return speed && Math.min(8, Math.max(0.2, speed * (1.68 / actor.restHeight)));
+  }
+
+  /** 讓道具在目前格附著到手上時，維持現在的方向。 */
+  holdRotation(propId: string, mannequinId: string, hand: Hold['hand']): Vec3 {
+    const state = this.propStates.get(propId);
+    const actor = this.actors.get(mannequinId);
+    if (!state || !actor) return [0, 0, 0];
+    return degrees(new Euler().setFromQuaternion(actor.grip(hand).rotation.invert().multiply(state.rotation)));
   }
 
   /** 把編輯視角目前的位置與方向轉成相機狀態。 */
@@ -476,13 +685,13 @@ export class Studio {
   // ---- 輸出 ----
 
   /** 等待素材就緒，並在輸出期間暫停預覽。 */
-  async beginOutput(project: Project, frames: number[], aspect: number) {
+  async beginOutput(project: Project, takes: OutputTake[], aspect: number) {
     this.busy = true;
     await this.sync(project);
-    this.shotCamera.aspect = aspect;
+    for (const rig of this.rigs.values()) rig.camera.aspect = aspect;
     shadowSamples.blocker.value = OUTPUT_SAMPLES.blocker;
     shadowSamples.filter.value = OUTPUT_SAMPLES.filter;
-    this.measureDepth(project, frames);
+    this.takes = takes.map(({ cameraId, frames }) => ({ cameraId, ...this.measureDepth(project, cameraId, frames) }));
   }
 
   endOutput() {
@@ -492,12 +701,13 @@ export class Studio {
     this.applyFrame();
   }
 
-  /** 整個鏡頭段共用同一組遠近範圍，亮度才不會逐格跳動。 */
-  private measureDepth(project: Project, frames: number[]) {
+  /** 同一段連續畫面共用一組遠近範圍，亮度才不會逐格跳動。 */
+  private measureDepth(project: Project, cameraId: string, frames: number[]) {
+    const { camera } = this.rigs.get(cameraId)!;
     let [near, far, floor] = [Infinity, 0, Infinity];
     const p = new Vector3();
     const include = (point: Vector3, margin: number) => {
-      const z = -point.applyMatrix4(this.shotCamera.matrixWorldInverse).z;
+      const z = -point.applyMatrix4(camera.matrixWorldInverse).z;
       if (z + margin <= 0) return;
       near = Math.min(near, z - margin);
       far = Math.max(far, z + margin);
@@ -505,28 +715,33 @@ export class Studio {
     for (const frame of frames) {
       this.poseAt(project, frame);
       this.scene.updateMatrixWorld(true);
-      this.shotCamera.updateMatrixWorld(true);
-      for (const actor of this.actors.values()) {
+      camera.updateMatrixWorld(true);
+      const present = this.presentIn(project, frame);
+      for (const { id } of present.mannequins) {
+        const actor = this.actors.get(id);
+        if (!actor) continue;
         for (const joint of ['head', 'hand_l', 'hand_r', 'foot_l', 'foot_r', 'pelvis', 'lowerarm_l', 'lowerarm_r', 'calf_l', 'calf_r']) {
           include(actor.point(joint, p), 0.18);
         }
       }
-      for (const { mesh } of this.props.values()) include(mesh.getWorldPosition(p), mesh.scale.length() / 2);
+      for (const { id } of present.props) {
+        const { mesh } = this.props.get(id)!;
+        include(mesh.getWorldPosition(p), mesh.scale.length() / 2);
+      }
       // 畫面下緣看到的地面
-      const eye = this.shotCamera.position;
+      const eye = camera.position;
       for (const x of [-1, 1]) {
-        const ray = p.set(x, -1, 0.5).unproject(this.shotCamera).sub(eye);
+        const ray = p.set(x, -1, 0.5).unproject(camera).sub(eye);
         if (ray.y >= 0) continue;
-        const hit = ray.multiplyScalar(-eye.y / ray.y).add(eye).applyMatrix4(this.shotCamera.matrixWorldInverse);
+        const hit = ray.multiplyScalar(-eye.y / ray.y).add(eye).applyMatrix4(camera.matrixWorldInverse);
         if (hit.z < 0) floor = Math.min(floor, -hit.z);
       }
     }
     if (far === 0) [near, far] = [1, 10];
     // 近處地面也留在範圍內才不會全白；設下限是為了保住主體的層次
     near = Math.max(Math.min(near, Math.max(floor, near * 0.65)), 0.1);
-    this.depthNear.value = near;
     // 主體之後多留一段，讓地面與背景有層次並逐漸變黑
-    this.depthFar.value = far + (far - near) + 1;
+    return { near, far: far + (far - near) + 1 };
   }
 
   /**
@@ -537,18 +752,22 @@ export class Studio {
     (this.renderer as unknown as { _nodes: { nodeFrame: { update(): void } } })._nodes.nodeFrame.update();
   }
 
-  /** 把某一格畫成指定的畫面類型，結果寫入 ctx 的畫布。 */
-  async renderPass(project: Project, pass: Pass, frame: number, ctx: OffscreenCanvasRenderingContext2D) {
+  /** 把第 take 段的某一格畫成指定的畫面類型，結果寫入 ctx 的畫布。 */
+  async renderPass(project: Project, pass: Pass, take: number, frame: number, ctx: OffscreenCanvasRenderingContext2D) {
     const { width, height } = ctx.canvas;
-    this.shotCamera.aspect = width / height;
+    const { cameraId, near, far } = this.takes[take];
+    const { camera } = this.rigs.get(cameraId)!;
+    this.depthNear.value = near;
+    this.depthFar.value = far;
+    camera.aspect = width / height;
     this.poseAt(project, frame);
     this.advanceFrame();
     this.scene.updateMatrixWorld(true);
-    this.shotCamera.updateMatrixWorld(true);
+    camera.updateMatrixWorld(true);
 
     if (pass === 'skeleton') {
-      const actors = project.mannequins.flatMap((m) => this.actors.get(m.id) ?? []);
-      drawSkeletons(ctx, actors, this.shotCamera, width, height);
+      const actors = this.presentIn(project, frame).mannequins.flatMap((m) => this.actors.get(m.id) ?? []);
+      drawSkeletons(ctx, actors, camera, width, height);
       return;
     }
     if (pass === 'lit') {
@@ -558,11 +777,11 @@ export class Studio {
       renderer.setSize(w, h, false);
       renderer.setScissorTest(false);
       renderer.setViewport(0, 0, w, h);
-      renderer.render(this.scene, this.shotCamera);
+      renderer.render(this.scene, camera);
       ctx.drawImage(renderer.domElement, 0, 0, width, height);
       return;
     }
-    await this.renderData(project, pass, ctx);
+    await this.renderData(project, pass, camera, ctx);
   }
 
   private roleMaterial(hex: string) {
@@ -571,7 +790,7 @@ export class Studio {
     return material;
   }
 
-  private async renderData(project: Project, pass: 'roles' | 'depth', ctx: OffscreenCanvasRenderingContext2D) {
+  private async renderData(project: Project, pass: 'roles' | 'depth', camera: PerspectiveCamera, ctx: OffscreenCanvasRenderingContext2D) {
     const { renderer, scene } = this;
     const { width, height } = ctx.canvas;
     this.dataTarget ??= new RenderTarget(width, height, { samples: 0 });
@@ -595,7 +814,7 @@ export class Studio {
     let pixels: Uint8Array;
     try {
       renderer.setRenderTarget(target);
-      renderer.render(scene, this.shotCamera);
+      renderer.render(scene, camera);
       renderer.setRenderTarget(null);
       pixels = (await renderer.readRenderTargetPixelsAsync(target, 0, 0, width, height)) as Uint8Array;
     } finally {

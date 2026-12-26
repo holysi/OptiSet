@@ -2,7 +2,11 @@ import {
   PROJECT_VERSION,
   type Light,
   type LightKind,
+  type Camera,
+  type Hold,
   type Mannequin,
+  type MotionSegment,
+  type Move,
   type Project,
   type Prop,
   type PropKind,
@@ -26,6 +30,52 @@ export function nextName(prefix: string, taken: string[]) {
   return `${prefix} ${n}`;
 }
 
+export const makeMotionSegment = (patch: Partial<MotionSegment> = {}): MotionSegment => ({
+  id: newId(),
+  motionId: 'idle-a',
+  start: 0,
+  offset: 0,
+  ending: 'loop',
+  blend: 0.3,
+  ...patch,
+});
+
+export const makeMove = (patch: Partial<Move> = {}): Move => ({
+  id: newId(),
+  start: 0,
+  end: null,
+  to: [0, 0, 0],
+  via: [],
+  facing: 'follow',
+  ...patch,
+});
+
+export const makeHold = (patch: Partial<Hold> = {}): Hold => ({
+  id: newId(),
+  start: 0,
+  end: 48,
+  mannequinId: '',
+  hand: 'right',
+  offset: [0, 0, 0],
+  rotation: [0, 0, 0],
+  ...patch,
+});
+
+export function makeCamera(existing: Camera[], patch: Partial<Camera> = {}): Camera {
+  const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+  const names = existing.map((c) => c.name);
+  return {
+    id: newId(),
+    name: letters.map((l) => `機位 ${l}`).find((n) => !names.includes(n)) ?? nextName('機位', names),
+    position: [0, 1.3, 5.6],
+    target: [0, 0.92, 0],
+    focal: 40,
+    keys: [],
+    track: null,
+    ...patch,
+  };
+}
+
 export function makeMannequin(existing: Mannequin[], patch: Partial<Mannequin> = {}): Mannequin {
   const used = new Set(existing.map((m) => m.roleColor));
   const slots = [0, 1.1, -1.1, 2.2, -2.2];
@@ -39,7 +89,9 @@ export function makeMannequin(existing: Mannequin[], patch: Partial<Mannequin> =
     roleColor: ROLE_COLORS.find((c) => !used.has(c)) ?? ROLE_COLORS[0],
     position: [x, 0, 0],
     heading: 0,
-    motion: { motionId: 'idle-a', startFrame: 0, ending: 'loop' },
+    motions: [makeMotionSegment()],
+    moves: [],
+    presence: null,
     ...patch,
   };
 }
@@ -53,6 +105,9 @@ export function makeProp(kind: PropKind, existing: Prop[], patch: Partial<Prop> 
     rotation: [0, 0, 0],
     size: [0.5, 0.5, 0.5],
     color: '#b8b2a7',
+    moves: [],
+    holds: [],
+    presence: null,
     ...patch,
   };
 }
@@ -74,6 +129,7 @@ export function makeLight(kind: LightKind, existing: Light[], patch: Partial<Lig
     softness: 0.4,
     width: 1,
     height: 1,
+    presence: null,
     ...patch,
   };
 }
@@ -85,6 +141,7 @@ export function makeProject(): Project {
   add('softbox', { name: '主光', position: [-2.2, 2.4, 2.4], lumens: 7000, width: 1.2, height: 1.2 });
   add('spot', { name: '輪廓光', position: [2, 2.9, -1.8], lumens: 5000, kelvin: 4300, beamAngle: 50 });
   add('ambient', { name: '環境補光', lumens: 700 });
+  const camera = makeCamera([]);
   return {
     format: 'optiset',
     version: PROJECT_VERSION,
@@ -92,8 +149,8 @@ export function makeProject(): Project {
     mannequins: [mannequin],
     props: [],
     lights,
-    camera: { orientation: 'landscape', position: [0, 1.3, 5.6], target: [0, 0.92, 0], focal: 40, keys: [] },
-    shot: { name: '鏡頭段', frames: 124 },
+    cameras: [camera],
+    shot: { name: '鏡頭段', frames: 124, orientation: 'landscape', opening: camera.id, cuts: [] },
     importedMotions: [],
   };
 }

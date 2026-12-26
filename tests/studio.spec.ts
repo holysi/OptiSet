@@ -1,5 +1,5 @@
 import { PerspectiveCamera, Vector3 } from 'three';
-import { Studio, decode, expect, key, light, makeFixture, mannequin, prop, test, type Rgb } from './studio';
+import { Studio, camera, decode, expect, key, light, makeFixture, mannequin, motion, prop, test, type Rgb } from './studio';
 
 const isRed = ([r, g, b]: Rgb) => r > 60 && r > g * 2.2 && r > b * 2.2;
 
@@ -145,8 +145,20 @@ test('拒絕較新、損壞或無效的專案檔，且不影響目前專案', as
     ['not json', /不是有效的/],
     [JSON.stringify({ ...good, lights: [{ id: 'x' }] }), /損壞/],
     [JSON.stringify({ ...good, mannequins: [mannequin('丙', { roleColor: 'url(https://example.com/x.png)' })] }), /不是有效的顏色/],
-    [JSON.stringify({ ...good, mannequins: [mannequin('丙', { motion: { motionId: '不存在', startFrame: 0, ending: 'loop' } })] }), /找不到/],
+    [JSON.stringify({ ...good, mannequins: [mannequin('丙', { motions: motion('不存在') })] }), /找不到/],
     [JSON.stringify({ ...good, mannequins: Array.from({ length: 5 }, (_, i) => mannequin(`${i}`)) }), /超過上限/],
+    [
+      JSON.stringify({ ...good, mannequins: [mannequin('丙', { motions: [...motion('idle-a', { start: 12 }), ...motion('idle-a', { id: 's1', start: 12 })] })] }),
+      /必須在前一段之後開始/,
+    ],
+    [
+      JSON.stringify({ ...good, mannequins: [mannequin('丙', { motions: [...motion('idle-a', { start: 12 }), ...motion('idle-a', { id: 's1' })] })] }),
+      /必須在前一段之後開始/,
+    ],
+    [JSON.stringify({ ...good, mannequins: [mannequin('丙', { motions: [] })] }), /至少要有一段動作/],
+    [JSON.stringify({ ...good, mannequins: [mannequin('丙', { presence: [{ start: 10, end: 10 }] })] }), /結束必須在開始之後/],
+    [JSON.stringify(makeFixture({ cuts: [{ id: 'c1', frame: 12, cameraId: 'cam-x' }] })), /切換\[0\]\.cameraId/],
+    [JSON.stringify(makeFixture({ cameras: ['a', 'b', 'c', 'd'].map((id) => camera(id)) })), /機位數量必須是 1 到 3/],
   ];
   for (const [text, message] of cases) {
     await studio.openText('bad.json', text);
@@ -323,7 +335,7 @@ test('相機：切換視角、焦距、直式與輸出格式', async ({ studio, 
   const after = await studio.picture('角色色塊');
   expect(after.difference(before)).toBe(0);
 
-  await studio.item('拍攝相機').click();
+  await studio.item('機位 A').click();
   await studio.field('焦距mm').fill('80');
   const zoomed = (await studio.picture('角色色塊')).bounds(isRed);
   expect(zoomed.n).toBeGreaterThan(before.bounds(isRed).n * 2);
@@ -361,16 +373,16 @@ test('關鍵影格運鏡：首尾構圖正確、可編輯並可復原', async ({
   await page.mouse.down();
   await page.mouse.move(mark.x + 200, mark.y + 6, { steps: 8 });
   await page.mouse.up();
-  const frames = (await studio.save()).camera.keys.map((k) => k.frame);
+  const frames = (await studio.save()).cameras[0].keys.map((k) => k.frame);
   expect(frames[1]).toBeGreaterThan(26);
   await studio.button('復原').click();
-  expect((await studio.save()).camera.keys.map((k) => k.frame)).toEqual([0, 24, 48]);
+  expect((await studio.save()).cameras[0].keys.map((k) => k.frame)).toEqual([0, 24, 48]);
   await studio.goTo(24);
   await studio.button('刪除關鍵影格').click();
   await expect(page.getByRole('button', { name: /^關鍵影格/ })).toHaveCount(2);
   for (const move of ['環繞', '橫移']) {
     await page.getByLabel('套用運鏡').selectOption({ label: move });
-    const { keys } = (await studio.save()).camera;
+    const [{ keys }] = (await studio.save()).cameras;
     expect(keys.length).toBeGreaterThanOrEqual(2);
     expect(keys[0].position).not.toEqual(keys[keys.length - 1].position);
   }

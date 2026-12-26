@@ -7,10 +7,11 @@ import {
   QUALITY_VERY_HIGH,
   canEncodeVideo,
 } from 'mediabunny';
-import type { Project } from '../project/types';
+import { TIMELINE_FPS, type Project } from '../project/types';
 import type { Studio } from '../studio/studio';
 import { passLabel, type Pass } from './passes';
-import type { OutputPlan } from './plan';
+import { continued } from '../shot/travel';
+import { safePart, type OutputPlan } from './plan';
 
 export type VideoFormat = 'mp4' | 'png';
 
@@ -41,13 +42,13 @@ const makeCanvas = (width: number, height: number) =>
 export async function exportImage(
   studio: Studio,
   project: Project,
-  options: { pass: Pass; frame: number; size: [number, number]; type: 'png' | 'jpg' },
+  options: { pass: Pass; cameraId: string; frame: number; size: [number, number]; type: 'png' | 'jpg' },
 ): Promise<OutputFile> {
   const [width, height] = options.size;
   const ctx = makeCanvas(width, height);
   try {
-    await studio.beginOutput(project, [options.frame], width / height);
-    await studio.renderPass(project, options.pass, options.frame, ctx);
+    await studio.beginOutput(project, [{ cameraId: options.cameraId, frames: [options.frame] }], width / height);
+    await studio.renderPass(project, options.pass, 0, options.frame, ctx);
   } finally {
     studio.endOutput();
   }
@@ -105,9 +106,25 @@ function pngWriter(canvas: OffscreenCanvas, name: string): Writer {
   };
 }
 
+/** 每個檔案在時間軸的位置，以及接合時要略過與裁掉的格數。 */
+function joinList(plan: OutputPlan, project: Project) {
+  const rows = plan.parts.map((part) => {
+    const [first, last] = [part.frames[0], part.frames[part.frames.length - 1]];
+    const cameras = [...new Set(part.frames.map((f) => plan.takes[f.take].cameraId))]
+      .map((id) => project.cameras.find((c) => c.id === id)!.name);
+    const seconds = (t: number) => (t / TIMELINE_FPS).toFixed(3);
+    return [part.name, cameras.join('＋'), seconds(first.time), seconds(last.time), part.frames.length, part.overlap, part.extra];
+  });
+  // 名稱可能來自別人的專案檔；避免試算表把它當成公式執行。有些地區以分號分欄，所以分號也要換掉
+  const plain = (v: string) => v.replace(/\p{Cc}/gu, ' ').replace(/;/g, '；').replace(/^(?=\s*[=+\-@＝＋－＠])/u, "'");
+  const quote = (v: string | number) => `"${(typeof v === 'number' ? String(v) : plain(v)).replace(/"/g, '""')}"`;
+  const header = ['檔案', '機位', '開始秒數', '結束秒數', '格數', '開頭與前一檔重疊的格數', '結尾可裁掉的格數'];
+  return new TextEncoder().encode(`\uFEFF${[header, ...rows].map((row) => row.map(quote).join(',')).join('\r\n')}\r\n`);
+}
+
 export async function exportShot(
   studio: Studio,
-  project: Project,
+  source: Project,
   options: {
     passes: Pass[];
     plan: OutputPlan;
@@ -117,34 +134,43 @@ export async function exportShot(
   },
 ): Promise<OutputFile> {
   const { passes, plan, format, signal, onProgress } = options;
-  const { width, height, fps, frames } = plan;
+  const project = continued(source);
+  const { width, height, fps, takes, parts } = plan;
   if (format === 'mp4' && !(await canExportMp4(width, height))) {
     throw new Error('這個瀏覽器無法編碼 H.264 影片，請改選 PNG 序列。');
   }
   const base = `${safe(project.shot.name)}`;
-  const writers: Writer[] = [];
+  const total = parts.reduce((n, p) => n + p.frames.length, 0);
+  let writers: Writer[] = [];
+  let done = 0;
   try {
-    const jobs = [];
-    for (const pass of passes) {
-      const ctx = makeCanvas(width, height);
-      const name = `${base}_${passLabel(pass)}`;
-      const writer = format === 'mp4' ? await mp4Writer(ctx.canvas, fps, name) : pngWriter(ctx.canvas, name);
-      writers.push(writer);
-      jobs.push({ pass, ctx, writer });
-    }
-    await studio.beginOutput(project, frames, width / height);
-    for (let i = 0; i < frames.length; i++) {
-      for (const { pass, ctx, writer } of jobs) {
-        signal.throwIfAborted();
-        await studio.renderPass(project, pass, frames[i], ctx);
-        await writer.add(i);
+    const files: Zippable = {};
+    const canvases = passes.map((pass) => ({ pass, ctx: makeCanvas(width, height) }));
+    await studio.beginOutput(project, takes, width / height);
+    for (const part of parts) {
+      const jobs = [];
+      writers = [];
+      for (const { pass, ctx } of canvases) {
+        const name = [base, safePart(part.name), passLabel(pass)].filter(Boolean).join('_');
+        const writer = format === 'mp4' ? await mp4Writer(ctx.canvas, fps, name) : pngWriter(ctx.canvas, name);
+        writers.push(writer);
+        jobs.push({ pass, ctx, writer });
       }
-      onProgress(i + 1, frames.length);
-      await nextTask();
+      for (let i = 0; i < part.frames.length; i++) {
+        const { time, take } = part.frames[i];
+        for (const { pass, ctx, writer } of jobs) {
+          signal.throwIfAborted();
+          await studio.renderPass(project, pass, take, time, ctx);
+          await writer.add(i);
+        }
+        onProgress(++done, total);
+        await nextTask();
+      }
+      signal.throwIfAborted();
+      Object.assign(files, ...(await Promise.all(writers.map((w) => w.finish()))));
+      writers = [];
     }
-    signal.throwIfAborted();
-    const parts = await Promise.all(writers.map((w) => w.finish()));
-    const files: Zippable = Object.assign({}, ...parts);
+    if (parts.length > 1) files[`${base}_接合清單.csv`] = joinList(plan, project);
     const names = Object.keys(files);
     if (names.length === 1 && format === 'mp4') {
       return { name: names[0], blob: new Blob([files[names[0]] as Uint8Array<ArrayBuffer>], { type: 'video/mp4' }) };

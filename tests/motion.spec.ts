@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { mixamoGlb } from './mixamoGlb';
-import { decode, expect, makeFixture, mannequin, test, type Rgb } from './studio';
+import { decode, expect, makeFixture, mannequin, motion, test, type Rgb } from './studio';
 
 const near = (hex: string) => {
   const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
@@ -8,7 +8,7 @@ const near = (hex: string) => {
 };
 
 test('播放、暫停、逐格移動與鏡頭段長度', async ({ studio, page }) => {
-  await studio.open(makeFixture({ frames: 72, mannequins: [mannequin('甲', { motion: { motionId: 'dance-charleston', startFrame: 0, ending: 'loop' } })] }));
+  await studio.open(makeFixture({ frames: 72, mannequins: [mannequin('甲', { motions: motion('dance-charleston') })] }));
   const frame = page.getByLabel('目前格');
   await studio.button('播放').click();
   await expect.poll(async () => Number(await frame.inputValue())).toBeGreaterThan(8);
@@ -25,8 +25,8 @@ test('播放、暫停、逐格移動與鏡頭段長度', async ({ studio, page }
   await page.mouse.click(track.x + track.width / 2, track.y + 5);
   expect(Math.abs(Number(await frame.inputValue()) - 36)).toBeLessThan(2);
 
-  await page.getByLabel('鏡頭段長度').fill('999');
-  expect((await studio.save()).shot.frames).toBe(243);
+  await page.getByLabel('鏡頭段長度').fill('9999');
+  expect((await studio.save()).shot.frames).toBe(2880);
 
   await studio.goTo(10);
   const a = await studio.picture('角色色塊');
@@ -48,12 +48,12 @@ test('四個假人：上限、角色色、體型、套用同一動作與時間�
   await studio.field('名稱').fill('領舞');
   const p = await studio.save();
   expect(new Set(p.mannequins.map((m) => m.roleColor)).size).toBe(4);
-  expect(new Set(p.mannequins.map((m) => m.motion.motionId))).toEqual(new Set(['dance-arm-pump']));
+  expect(new Set(p.mannequins.flatMap((m) => m.motions.map((s) => s.motionId)))).toEqual(new Set(['dance-arm-pump']));
   expect(p.mannequins[3]).toMatchObject({ name: '領舞', body: 'male', build: 'broad' });
 
   // 同一動作但開始時間不同：同一格的姿勢不同；時間補回來後相同
   const pose = async (startFrame: number, frame: number, ending: 'loop' | 'hold' = 'loop') => {
-    await studio.open(makeFixture({ frames: 200, mannequins: [mannequin('甲', { motion: { motionId: 'dance-body-roll', startFrame, ending } })] }));
+    await studio.open(makeFixture({ frames: 200, mannequins: [mannequin('甲', { motions: motion('dance-body-roll', { start: startFrame, ending }) })] }));
     await studio.goTo(frame);
     return studio.picture('角色色塊');
   };
@@ -165,12 +165,12 @@ test('無法匯入時說明原因，且不影響目前專案', async ({ studio, 
   }
   const p = await studio.save();
   expect(p.importedMotions).toEqual([]);
-  expect(p.mannequins[0].motion.motionId).toBe('idle-a');
+  expect(p.mannequins[0].motions.map((s) => s.motionId)).toEqual(['idle-a']);
 });
 
 test('輸出影片的每一格都是該格的姿勢', async ({ studio }) => {
   // 防止算圖快於螢幕刷新時，重複輸出舊的姿勢
-  await studio.open(makeFixture({ frames: 24, mannequins: [mannequin('甲', { motion: { motionId: 'dance-charleston', startFrame: 0, ending: 'loop' } })] }));
+  await studio.open(makeFixture({ frames: 24, mannequins: [mannequin('甲', { motions: motion('dance-charleston') })] }));
   const video = decode(await studio.output({ passes: ['打光'], size: [320, 180], format: 'MP4（H.264）' }));
   expect(video).toHaveLength(24);
   for (const f of [5, 13, 22]) {

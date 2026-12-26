@@ -3,6 +3,7 @@ import {
   BufferGeometry,
   CameraHelper,
   Color,
+  CylinderGeometry,
   EdgesGeometry,
   Float32BufferAttribute,
   GridHelper,
@@ -12,13 +13,13 @@ import {
   LineSegments,
   Mesh,
   MeshBasicNodeMaterial,
+  PerspectiveCamera,
   RingGeometry,
   SphereGeometry,
   Vector3,
   type Object3D,
-  type PerspectiveCamera,
 } from 'three/webgpu';
-import type { Light, Selection } from '../project/types';
+import type { Light, Selection, Vec3 } from '../project/types';
 
 /** 編輯輔助物件所在的圖層；相機視角與輸出都看不到。 */
 export const HELPER_LAYER = 1;
@@ -70,7 +71,7 @@ export class LightIcon {
     toHelperLayer(this.object);
   }
 
-  update(light: Light, target: Vector3, selected: boolean) {
+  update(light: Light, target: Vector3, selected: boolean, lit: boolean) {
     const key = `${light.kind}:${light.width}:${light.height}:${light.beamAngle}`;
     if (key !== this.key) {
       this.key = key;
@@ -84,7 +85,7 @@ export class LightIcon {
     this.beam.scale.z = Math.max(0.01, target.distanceTo(this.object.position));
     this.beam.visible = selected;
     this.line.color.set(selected ? ACCENT : IDLE);
-    this.fill.color.set(light.enabled ? (selected ? ACCENT : '#f5e6c8') : '#4a4f59');
+    this.fill.color.set(light.enabled && lit ? (selected ? ACCENT : '#f5e6c8') : '#4a4f59');
   }
 
   dispose() {
@@ -97,7 +98,87 @@ export class LightIcon {
   }
 }
 
-export function makeHelpers(shotCamera: PerspectiveCamera) {
+/** 機位在編輯視角的外框與可點選的機身。 */
+export class CameraRig {
+  readonly object = new Group();
+  readonly handle: Mesh;
+  readonly camera = new PerspectiveCamera(30, 16 / 9, 0.05, 80);
+  focal = 40;
+  private readonly frustum: CameraHelper;
+  private readonly fill = new MeshBasicNodeMaterial({ color: '#9ec1ff' });
+
+  constructor(id: string) {
+    this.frustum = new CameraHelper(this.camera);
+    this.handle = new Mesh(new BoxGeometry(0.18, 0.13, 0.24), this.fill);
+    this.handle.userData.pick = { kind: 'camera', id } satisfies Selection;
+    this.object.add(this.frustum, this.handle);
+    toHelperLayer(this.object);
+  }
+
+  update(selected: boolean, onAir: boolean) {
+    this.camera.updateMatrixWorld();
+    this.handle.position.copy(this.camera.position);
+    this.handle.quaternion.copy(this.camera.quaternion);
+    this.fill.color.set(selected ? ACCENT : onAir ? '#ff6b5e' : '#9ec1ff');
+    this.frustum.visible = selected;
+  }
+
+  refreshFrustum() {
+    this.frustum.update();
+  }
+
+  dispose() {
+    this.object.removeFromParent();
+    this.frustum.dispose();
+    this.handle.geometry.dispose();
+    this.fill.dispose();
+  }
+}
+
+/** 一次位移在編輯視角的路線。 */
+export interface RoutePath {
+  moveId: string;
+  /** 沿路線等距取樣的點。 */
+  points: Vec3[];
+  via: Vec3[];
+  to: Vec3;
+}
+
+/** 選取物件的位移路線：線、轉彎點與目的地。 */
+export class RouteView {
+  readonly object = new Group();
+  handles: Mesh[] = [];
+  private readonly line = new LineBasicNodeMaterial({ color: ACCENT });
+  private readonly idle = new MeshBasicNodeMaterial({ color: ACCENT });
+  private readonly active = new MeshBasicNodeMaterial({ color: '#ffffff' });
+  private readonly dot = new SphereGeometry(0.055, 16, 12);
+  private readonly flag = new CylinderGeometry(0.11, 0.11, 0.03, 24);
+
+  constructor() {
+    toHelperLayer(this.object);
+  }
+
+  update(routes: RoutePath[], selected: { moveId: string; via: number | null } | null) {
+    for (const o of this.object.children) if (o instanceof Line) o.geometry.dispose();
+    this.object.clear();
+    this.handles = [];
+    for (const route of routes) {
+      this.object.add(new Line(segments(route.points.flatMap(([x, y, z]) => [x, y + 0.015, z])), this.line));
+      const add = (geometry: BufferGeometry, p: Vec3, via: number | null) => {
+        const mesh = new Mesh(geometry, selected?.moveId === route.moveId && selected.via === via ? this.active : this.idle);
+        mesh.position.set(p[0], p[1] + 0.02, p[2]);
+        mesh.userData.route = { moveId: route.moveId, via };
+        this.object.add(mesh);
+        this.handles.push(mesh);
+      };
+      route.via.forEach((p, i) => add(this.dot, p, i));
+      add(this.flag, route.to, null);
+    }
+    toHelperLayer(this.object);
+  }
+}
+
+export function makeHelpers() {
   const group = new Group();
   const grid = new GridHelper(12, 24, new Color('#6b7280'), new Color('#9aa1ad'));
   grid.position.y = 0.002;
@@ -117,11 +198,8 @@ export function makeHelpers(shotCamera: PerspectiveCamera) {
   ring.position.y = 0.006;
   const box = new LineSegments(new EdgesGeometry(new BoxGeometry(1.02, 1.02, 1.02)), new LineBasicNodeMaterial({ color: ACCENT }));
 
-  const camera = new CameraHelper(shotCamera);
-  const cameraHandle = new Mesh(new BoxGeometry(0.18, 0.13, 0.24), new MeshBasicNodeMaterial({ color: '#9ec1ff' }));
-  cameraHandle.userData.pick = { kind: 'camera', id: 'camera' } satisfies Selection;
-
-  group.add(grid, ruler, ring, box, camera, cameraHandle);
+  const routes = new RouteView();
+  group.add(grid, ruler, ring, box, routes.object);
   toHelperLayer(group);
-  return { group, ring, box, camera, cameraHandle };
+  return { group, ring, box, routes };
 }
