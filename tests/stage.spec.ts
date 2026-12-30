@@ -241,9 +241,20 @@ test('連續畫面超過每檔上限時自動分檔並重疊，重疊處畫面�
   expect(first[43].difference(second[8])).toBeGreaterThan(first[43].difference(second[0]) * 2);
 });
 
+test('H3 與 Wan 預設在同一檔內切換，不分檔', async ({ studio }) => {
+  await studio.open(twoCameras({ frames: 96, cuts: [cutAt(48)] }));
+  const wan = await studio.setOutput({ passes: ['角色色塊'], preset: 'Wan 2.2 Fun Control' });
+  await expect(wan.getByLabel('切換點分檔')).not.toBeChecked();
+  const file = await studio.output({ passes: ['角色色塊'], preset: 'MiniMax H3', format: 'MP4（H.264）' });
+  expect(file).toMatch(/\.mp4$/);
+  const frames = decode(file);
+  expect(area(frames[47], RED)).toBeGreaterThan(area(frames[47], BLUE) + 2000);
+  expect(area(frames[48], BLUE)).toBeGreaterThan(area(frames[48], RED) + 2000);
+});
+
 test('切換點之間太短時，由同一機位多拍到可生成的格數', async ({ studio }, info) => {
   await studio.open(twoCameras({ frames: 96, cuts: [cutAt(48)] }));
-  const files = unzip(await studio.output({ passes: ['角色色塊'], preset: 'MiniMax H3', format: 'MP4（H.264）' }), info.outputPath());
+  const files = unzip(await studio.output({ passes: ['角色色塊'], preset: 'MiniMax H3', format: 'MP4（H.264）', splitAtCuts: true }), info.outputPath());
   const [list, a, b] = files;
   expect(fs.readFileSync(list.file, 'utf8')).toContain('"124","0","76"');
   const frames = decode(a.file);

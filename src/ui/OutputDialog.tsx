@@ -20,7 +20,7 @@ let remembered: { kind: Kind; passes: Pass[]; format: VideoFormat; settings: Out
   kind: 'video',
   passes: ['depth'],
   format: 'mp4',
-  settings: { preset: 'h3', content: 'cut', splitAtCuts: true, startFrame: 0, endFrame: null, maxFrames: null, custom: { fps: 24, size: [1920, 1080] } },
+  settings: { preset: 'h3', content: 'cut', splitAtCuts: false, startFrame: 0, endFrame: null, maxFrames: null, custom: { fps: 24, size: [1920, 1080] } },
   imageType: 'png',
 };
 
@@ -141,7 +141,7 @@ export function OutputDialog() {
             label="用於"
             value={settings.preset}
             options={Object.values(PRESETS).map((p) => ({ value: p.id, label: p.label }))}
-            onChange={(id) => set({ preset: id, splitAtCuts: id !== 'custom', maxFrames: null })}
+            onChange={(id) => set({ preset: id, maxFrames: null })}
           />
           {settings.preset === 'custom' && (
             <>
