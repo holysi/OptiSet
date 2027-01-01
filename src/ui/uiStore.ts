@@ -169,13 +169,6 @@ export async function enterViewfinderFromGesture() {
       }
     }
 
-    try {
-      const maybeFs = document.documentElement.requestFullscreen?.() as unknown as Promise<void> | undefined;
-      if (maybeFs && typeof maybeFs.catch === 'function') void maybeFs.catch(() => {});
-    } catch {
-      // iOS Safari 等不支援 Fullscreen API 時改以 100dvh 與 viewport-fit=cover 處理
-    }
-
     let mode: ViewfinderMode = '3dof';
     let notice: string | null = fallbackFromXR
       ? '此裝置不支援 6DoF 空間追蹤，已自動切換為 3DoF 陀螺儀模式。'
@@ -203,6 +196,31 @@ export async function enterViewfinderFromGesture() {
     enterViewfinder({ mode, notice });
   } finally {
     enteringGesture = false;
+  }
+}
+
+/** 明確由按鈕切換橫向全螢幕，避免自動全螢幕／旋轉干擾 WebXR 與鏡頭方向判斷。 */
+export async function toggleMobileFullscreenLandscape(): Promise<boolean> {
+  const orient = screen.orientation as (ScreenOrientation & { lock?: (mode: string) => Promise<void>; unlock?: () => void }) | undefined;
+  try {
+    if (document.fullscreenElement) {
+      try {
+        orient?.unlock?.();
+      } catch {
+        // 忽略瀏覽器不支援 unlock
+      }
+      await document.exitFullscreen?.();
+      return false;
+    }
+    await document.documentElement.requestFullscreen?.();
+    try {
+      await orient?.lock?.('landscape');
+    } catch {
+      // iOS Safari 或部分瀏覽器不支援 orientation.lock 時仍維持全螢幕
+    }
+    return !!document.fullscreenElement;
+  } catch {
+    return !!document.fullscreenElement;
   }
 }
 

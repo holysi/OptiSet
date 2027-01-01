@@ -49,6 +49,7 @@ import {
   enterViewfinderFromGesture,
   pruneDetail,
   setUi,
+  toggleMobileFullscreenLandscape,
   useUi,
   useViewedCamera,
 } from './uiStore';
@@ -177,6 +178,12 @@ function TopBar({ onOpenFile }: { onOpenFile: () => void }) {
 function MobileStartupOverlay({ onOpenFile }: { onOpenFile: () => void }) {
   const project = useStore((s) => s.project);
   const studio = useUi((s) => s.studio);
+  const [isFs, setIsFs] = useState(() => typeof document !== 'undefined' && !!document.fullscreenElement);
+  useEffect(() => {
+    const onFs = () => setIsFs(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', onFs);
+    return () => document.removeEventListener('fullscreenchange', onFs);
+  }, []);
   return (
     <div
       data-testid="mobile-startup-overlay"
@@ -195,16 +202,22 @@ function MobileStartupOverlay({ onOpenFile }: { onOpenFile: () => void }) {
         </div>
         <div className="mt-5 flex flex-col gap-2.5">
           <button
-            className="btn-solid h-10 w-full text-sm"
+            className="btn-solid h-11 w-full text-sm"
             disabled={!studio}
             onClick={() => void enterViewfinderFromGesture()}
           >
             進入取景模式
           </button>
-          <button className="btn-line h-10 w-full text-sm" onClick={onOpenFile}>
+          <button
+            className="btn-line h-11 w-full text-sm"
+            onClick={() => void toggleMobileFullscreenLandscape().then(setIsFs)}
+          >
+            {isFs ? '退出全螢幕' : '橫向全螢幕'}
+          </button>
+          <button className="btn-line h-11 w-full text-sm" onClick={onOpenFile}>
             開啟專案檔（.optiset.json）
           </button>
-          <button className="btn h-9 w-full text-xs text-ink-300" onClick={() => setUi({ mobileOverlay: false })}>
+          <button className="btn h-10 w-full text-sm text-ink-300" onClick={() => setUi({ mobileOverlay: false })}>
             切換至桌機編輯器
           </button>
         </div>

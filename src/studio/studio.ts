@@ -777,6 +777,13 @@ export class Studio {
     // 以虛擬取景機位（含相對對齊、比例尺、焦距與防手震）算圖，避免 Renderer 覆寫為原始 XR 雙眼相機
     if (xrPresenting) renderer.xr.enabled = false;
     try {
+      if (xrTarget) {
+        // 先以完全不透明底色清空整個 XR framebuffer，避免任何區域滲出背後 AR 實景相機畫面
+        xrTarget.scissorTest = false;
+        xrTarget.viewport.set(0, 0, xrTarget.width, xrTarget.height);
+        renderer.setClearColor(0x111317, 1);
+        renderer.clear(true, true, false);
+      }
       renderer.setScissorTest(true);
       renderer.autoClear = true;
       const shots = this.views.cameras.flatMap(({ id, rect }) => ({ rig: this.rigs.get(id), rect }));
@@ -792,7 +799,8 @@ export class Studio {
           const sx = cw > 0 ? xrTarget.width / cw : 1;
           const sy = ch > 0 ? xrTarget.height / ch : 1;
           const vx = Math.max(0, Math.round(rect.x * sx));
-          const vy = Math.max(0, Math.round(rect.y * sy));
+          // WebGL XR framebuffer 原點在左下角，需由 DOM 上緣座標換算
+          const vy = Math.max(0, xrTarget.height - Math.round((rect.y + rect.height) * sy));
           const vw = Math.min(xrTarget.width - vx, Math.max(1, Math.round(rect.width * sx)));
           const vh = Math.min(xrTarget.height - vy, Math.max(1, Math.round(rect.height * sy)));
           xrTarget.viewport.set(vx, vy, vw, vh);

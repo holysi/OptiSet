@@ -555,11 +555,13 @@ test.describe('手機取景模式', () => {
     );
     await expect(page.getByRole('slider', { name: '焦距' })).toHaveValue('50');
 
-    // HUD 內可直接存檔
+    // HUD 選單內可直接存檔
+    await studio.button('選單').click();
     const savedFile = await studio.download(() => studio.button('存檔').click());
     expect(savedFile).toMatch(/\.optiset\.json$/);
 
     // 點擊「切回編輯器」可切回完整編輯器
+    await studio.button('選單').click();
     await studio.button('切回編輯器').click();
     await expect(page.getByTestId('viewfinder-hud')).toBeHidden();
     await expect(page.getByRole('navigation', { name: '棚內物件' })).toBeVisible();
@@ -598,11 +600,13 @@ test.describe('手機取景模式', () => {
     await studio.button('進入取景模式').click();
     await expect(page.getByTestId('viewfinder-mode-badge')).toHaveText('3DoF');
 
+    await studio.button('選單').click();
     const stabGroup = page.getByRole('group', { name: '防手震' });
     await expect(stabGroup.getByRole('button', { name: '標準' })).toHaveAttribute('aria-pressed', 'true');
 
     // 先切換到「關」確認即時無延遲轉向
     await stabGroup.getByRole('button', { name: '關' }).click();
+    await studio.button('選單').click();
     await page.evaluate(() => {
       window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: 0, beta: 90, gamma: 0 }));
     });
@@ -621,8 +625,10 @@ test.describe('手機取景模式', () => {
     await page.keyboard.press('g');
 
     // 切至「電影穩定」並驗證平滑濾波先抑制突變、隨後平滑收斂
+    await studio.button('選單').click();
     await stabGroup.getByRole('button', { name: '電影穩定' }).click();
     await expect(stabGroup.getByRole('button', { name: '電影穩定' })).toHaveAttribute('aria-pressed', 'true');
+    await studio.button('選單').click();
     await page.evaluate(() => {
       window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: 280, beta: 90, gamma: 0 }));
     });
@@ -632,6 +638,7 @@ test.describe('手機取景模式', () => {
     await page.keyboard.press('.');
     await page.keyboard.press('g');
 
+    await studio.button('選單').click();
     const saved = JSON.parse(fs.readFileSync(await studio.download(() => studio.button('存檔').click()), 'utf8'));
     const keys = saved.cameras[0].keys;
     expect(keys.map((k: { frame: number }) => k.frame)).toEqual([0, 1, 2, 3]);
@@ -705,13 +712,12 @@ test.describe('手機取景模式', () => {
     await expect(focalSlider).not.toHaveValue('35');
     expect(Number(await focalSlider.inputValue())).toBeGreaterThan(50);
 
-    // 0 秒倒數即時錄製並驗證開啟/存檔按鈕於錄製中停用防誤觸
+    // 0 秒倒數即時錄製並驗證選單／橫向全螢幕於錄製中停用防誤觸
     await studio.button('0秒').click();
-    await studio.button('錄製 (R)').click();
+    await studio.button('錄製').click();
     await expect(page.getByTestId('viewfinder-rec-indicator')).toBeVisible();
-    await expect(studio.button('開啟')).toBeDisabled();
-    await expect(studio.button('存檔')).toBeDisabled();
-    await expect(studio.button('切回編輯器')).toBeDisabled();
+    await expect(studio.button('選單')).toBeDisabled();
+    await expect(studio.button('橫向全螢幕')).toBeDisabled();
 
     // 錄製期間繼續推動搖桿
     await page.mouse.move(joyBox.x + joyBox.width / 2, joyBox.y + joyBox.height / 2);
@@ -720,9 +726,10 @@ test.describe('手機取景模式', () => {
     await page.waitForTimeout(300);
     await page.mouse.up();
 
-    await studio.button('停止 (R)').click();
+    await studio.button('停止').click();
     await expect(page.getByTestId('viewfinder-post-take')).toBeVisible();
 
+    await studio.button('選單').click();
     const saved = JSON.parse(fs.readFileSync(await studio.download(() => studio.button('存檔').click()), 'utf8'));
     const keys = saved.cameras[0].keys;
     expect(keys.length).toBeGreaterThanOrEqual(2);
@@ -763,10 +770,11 @@ test.describe('手機取景模式', () => {
     await page.mouse.up();
 
     await studio.button('0秒').click();
-    await studio.button('錄製 (R)').click();
+    await studio.button('錄製').click();
     await page.waitForTimeout(250);
-    await studio.button('停止 (R)').click();
+    await studio.button('停止').click();
 
+    await studio.button('選單').click();
     const saved = JSON.parse(fs.readFileSync(await studio.download(() => studio.button('存檔').click()), 'utf8'));
     const keys = saved.cameras[0].keys;
     expect(keys.length).toBeGreaterThanOrEqual(2);
@@ -830,9 +838,10 @@ test.describe('手機取景模式', () => {
     await expect(page.getByTestId('viewfinder-joystick')).toBeVisible();
     await expect(page.getByTestId('viewfinder-height-slider')).toBeVisible();
     await studio.button('0秒').click();
-    await studio.button('錄製 (R)').click();
+    await studio.button('錄製').click();
     await page.waitForTimeout(200);
-    await studio.button('停止 (R)').click();
+    await studio.button('停止').click();
+    await studio.button('選單').click();
     const saved = JSON.parse(fs.readFileSync(await studio.download(() => studio.button('存檔').click()), 'utf8'));
     expect(saved.cameras[0].keys.length).toBeGreaterThanOrEqual(2);
   });

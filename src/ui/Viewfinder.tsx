@@ -18,7 +18,14 @@ import {
   type ViewfinderSample,
 } from '../shot/viewfinder';
 import { goTo } from './TimelineDrag';
-import { exitViewfinder, setUi, setViewfinderCamera, setXRFrameHandlers, useUi } from './uiStore';
+import {
+  exitViewfinder,
+  setUi,
+  setViewfinderCamera,
+  setXRFrameHandlers,
+  toggleMobileFullscreenLandscape,
+  useUi,
+} from './uiStore';
 import {
   KeyboardViewfinderDriver,
   MobileViewfinderDriver,
@@ -161,6 +168,8 @@ export function ViewfinderHud({
   const [joyThumb, setJoyThumb] = useState({ x: 0, y: 0 });
   const [ruleOfThirds, setRuleOfThirds] = useState(false);
   const [pointerLocked, setPointerLocked] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(() => typeof document !== 'undefined' && !!document.fullscreenElement);
   const [recordPhase, setRecordPhase] = useState<RecordPhase>('idle');
   const [countdownSec, setCountdownSec] = useState<0 | 3>(3);
   const [countdownLeft, setCountdownLeft] = useState(3);
@@ -824,6 +833,16 @@ export function ViewfinderHud({
     };
   }, []);
 
+  useEffect(() => {
+    const onFs = () => setIsFullscreen(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', onFs);
+    return () => document.removeEventListener('fullscreenchange', onFs);
+  }, []);
+
+  useEffect(() => {
+    if (isLocked) setMobileMenuOpen(false);
+  }, [isLocked]);
+
   const changeFocal = (nextFocal: number) => {
     if (!driverRef.current) return;
     driverRef.current.setFocal(nextFocal);
@@ -993,94 +1012,191 @@ export function ViewfinderHud({
     <div
       ref={hudRef}
       data-testid="viewfinder-hud"
-      className="absolute inset-0 z-10 flex flex-col touch-none select-none [padding:env(safe-area-inset-top)_env(safe-area-inset-right)_env(safe-area-inset-bottom)_env(safe-area-inset-left)]"
+      className={`absolute inset-0 z-10 flex flex-col touch-none select-none ${
+        isMobile
+          ? '[padding:max(1.25rem,env(safe-area-inset-top))_max(0.75rem,env(safe-area-inset-right))_max(0.75rem,env(safe-area-inset-bottom))_max(0.75rem,env(safe-area-inset-left))]'
+          : ''
+      }`}
     >
-      <header aria-label="取景模式工具列" className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-ink-800 bg-ink-900/95 px-2.5 py-1.5">
-        {isMobile ? (
-          <>
-            <button className="btn-line px-2" disabled={isLocked} onClick={() => exitViewfinder(true)}>
-              切回編輯器
+      {isMobile ? (
+        <header aria-label="取景模式工具列" className="relative flex shrink-0 items-center gap-1.5 border-b border-ink-800 bg-ink-900/95 px-2.5 py-2">
+          <div role="group" aria-label="取景機位" className="flex min-w-0 items-center gap-1 overflow-x-auto">
+            {project.cameras.map((cam, index) => (
+              <button
+                key={cam.id}
+                className="btn min-h-10 shrink-0 px-3 text-sm"
+                title={`快速鍵 ${index + 1}`}
+                disabled={isLocked}
+                aria-pressed={cam.id === targetCamera.id}
+                onClick={() => setViewfinderCamera(cam.id)}
+              >
+                <span>{cam.name}</span>
+                {cam.id === onAir && <span className="text-[11px] text-[#ff8a80]">上鏡</span>}
+              </button>
+            ))}
+          </div>
+          <span
+            data-testid="viewfinder-mode-badge"
+            className="shrink-0 rounded border border-ink-700 bg-ink-850 px-2 py-1 text-xs font-medium text-ink-200"
+          >
+            {MODE_LABELS[viewfinderMode]}
+          </span>
+          {targetCamera.track?.mode === 'aim' && (
+            <span className="shrink-0 rounded border border-key/50 bg-key/15 px-2 py-1 text-xs text-key">注視中</span>
+          )}
+          {targetCamera.track?.mode === 'follow' && (
+            <span className="shrink-0 rounded border border-emerald-400/40 bg-emerald-500/15 px-2 py-1 text-xs text-emerald-300">跟拍中</span>
+          )}
+          <div className="ml-auto flex shrink-0 items-center gap-1.5">
+            <button className="btn-line min-h-10 px-3 text-sm" disabled={isLocked} onClick={handleRecenterOrReset}>
+              歸零
             </button>
-            <button className="btn px-2" disabled={isLocked} onClick={onOpenFile}>
-              開啟
+            <button
+              className="btn min-h-10 px-3 text-sm"
+              disabled={isLocked}
+              aria-pressed={isFullscreen}
+              onClick={() => void toggleMobileFullscreenLandscape().then(setIsFullscreen)}
+            >
+              {isFullscreen ? '退出全螢幕' : '橫向全螢幕'}
             </button>
-            <button className="btn px-2" disabled={isLocked} onClick={onSave}>
-              存檔
+            <button
+              className="btn-line min-h-10 px-3 text-sm"
+              disabled={isLocked}
+              aria-expanded={mobileMenuOpen && !isLocked}
+              onClick={() => setMobileMenuOpen((v) => !v)}
+            >
+              選單
             </button>
-          </>
-        ) : (
+          </div>
+          {mobileMenuOpen && !isLocked && (
+            <div
+              data-testid="viewfinder-mobile-menu"
+              className="absolute right-2.5 top-full z-40 mt-1.5 flex w-[min(92vw,20rem)] flex-col gap-3 rounded-xl border border-ink-700 bg-ink-900/98 p-3.5 shadow-2xl"
+              onPointerDown={(e) => e.stopPropagation()}
+            >
+              {viewfinderMode === '6dof' && (
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-xs text-ink-400">位移比例尺</span>
+                  <div role="group" aria-label="比例尺倍率" className="grid grid-cols-4 gap-1.5">
+                    {SCALE_OPTIONS.map((s) => (
+                      <button
+                        key={s}
+                        className="btn min-h-10 text-sm tabular-nums"
+                        aria-pressed={xrScale === s}
+                        onClick={() => selectXrScale(s)}
+                      >
+                        {s}×
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {(viewfinderMode === '3dof' || viewfinderMode === '6dof') && (
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-xs text-ink-400">防手震</span>
+                  <div role="group" aria-label="防手震" className="grid grid-cols-3 gap-1.5">
+                    {STABILIZATION_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.id}
+                        className="btn min-h-10 text-sm"
+                        aria-pressed={stabilization === opt.id}
+                        onClick={() => selectStabilization(opt.id)}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              <div className="grid grid-cols-3 gap-1.5">
+                <button className="btn min-h-10 text-sm" aria-pressed={ruleOfThirds} onClick={() => setRuleOfThirds((v) => !v)}>
+                  三分線
+                </button>
+                <button className="btn min-h-10 text-sm" disabled={!canUndo} onClick={performUndo}>
+                  復原
+                </button>
+                <button className="btn min-h-10 text-sm" disabled={!canRedo} onClick={performRedo}>
+                  重做
+                </button>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5 border-t border-ink-800 pt-2.5">
+                <button
+                  className="btn-line min-h-10 text-sm"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onOpenFile();
+                  }}
+                >
+                  開啟
+                </button>
+                <button
+                  className="btn-line min-h-10 text-sm"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onSave();
+                  }}
+                >
+                  存檔
+                </button>
+                <button
+                  className="btn col-span-2 min-h-10 text-sm text-ink-300"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    exitViewfinder(true);
+                  }}
+                >
+                  切回編輯器
+                </button>
+              </div>
+            </div>
+          )}
+        </header>
+      ) : (
+        <header aria-label="取景模式工具列" className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-ink-800 bg-ink-900/95 px-2.5 py-1.5">
           <button className="btn-line" disabled={isLocked} onClick={() => exitViewfinder(false)}>
             離開
           </button>
-        )}
-        <span className="mx-0.5 h-4 w-px bg-ink-700" />
-        <div role="group" aria-label="取景機位" className="flex items-center gap-1">
-          {project.cameras.map((cam, index) => (
-            <button
-              key={cam.id}
-              className="btn px-2"
-              title={`快速鍵 ${index + 1}`}
-              disabled={isLocked}
-              aria-pressed={cam.id === targetCamera.id}
-              onClick={() => setViewfinderCamera(cam.id)}
-            >
-              <span>{cam.name}</span>
-              {cam.id === onAir && <span className="text-[11px] text-[#ff8a80]">上鏡</span>}
+          <span className="mx-0.5 h-4 w-px bg-ink-700" />
+          <div role="group" aria-label="取景機位" className="flex items-center gap-1">
+            {project.cameras.map((cam, index) => (
+              <button
+                key={cam.id}
+                className="btn px-2"
+                title={`快速鍵 ${index + 1}`}
+                disabled={isLocked}
+                aria-pressed={cam.id === targetCamera.id}
+                onClick={() => setViewfinderCamera(cam.id)}
+              >
+                <span>{cam.name}</span>
+                {cam.id === onAir && <span className="text-[11px] text-[#ff8a80]">上鏡</span>}
+              </button>
+            ))}
+          </div>
+          <span data-testid="viewfinder-mode-badge" className="rounded border border-ink-700 bg-ink-850 px-2 py-0.5 text-xs text-ink-300">
+            {MODE_LABELS[viewfinderMode]}
+          </span>
+          {targetCamera.track?.mode === 'aim' && (
+            <span className="rounded border border-key/50 bg-key/15 px-2 py-0.5 text-xs text-key">注視中</span>
+          )}
+          {targetCamera.track?.mode === 'follow' && (
+            <span className="rounded border border-emerald-400/40 bg-emerald-500/15 px-2 py-0.5 text-xs text-emerald-300">跟拍中</span>
+          )}
+          <div className="ml-auto flex items-center gap-1">
+            <button className="btn px-2" disabled={isLocked || !canUndo} onClick={performUndo}>
+              復原
             </button>
-          ))}
-        </div>
-        <span data-testid="viewfinder-mode-badge" className="rounded border border-ink-700 bg-ink-850 px-2 py-0.5 text-xs text-ink-300">
-          {MODE_LABELS[viewfinderMode]}
-        </span>
-        {(viewfinderMode === '3dof' || viewfinderMode === '6dof') && (
-          <div role="group" aria-label="防手震" className="flex items-center gap-0.5">
-            {STABILIZATION_OPTIONS.map((opt) => (
-              <button
-                key={opt.id}
-                className="btn px-2 text-xs"
-                aria-pressed={stabilization === opt.id}
-                onClick={() => selectStabilization(opt.id)}
-              >
-                {opt.label}
-              </button>
-            ))}
+            <button className="btn px-2" disabled={isLocked || !canRedo} onClick={performRedo}>
+              重做
+            </button>
+            <button className="btn px-2" aria-pressed={ruleOfThirds} onClick={() => setRuleOfThirds((v) => !v)}>
+              三分線
+            </button>
+            <button className="btn-line px-2.5" disabled={isLocked} onClick={handleRecenterOrReset}>
+              還原構圖
+            </button>
           </div>
-        )}
-        {viewfinderMode === '6dof' && (
-          <div role="group" aria-label="比例尺倍率" className="flex items-center gap-0.5">
-            {SCALE_OPTIONS.map((s) => (
-              <button
-                key={s}
-                className="btn px-2 text-xs tabular-nums"
-                aria-pressed={xrScale === s}
-                onClick={() => selectXrScale(s)}
-              >
-                {s}×
-              </button>
-            ))}
-          </div>
-        )}
-        {targetCamera.track?.mode === 'aim' && (
-          <span className="rounded border border-key/50 bg-key/15 px-2 py-0.5 text-xs text-key">注視中</span>
-        )}
-        {targetCamera.track?.mode === 'follow' && (
-          <span className="rounded border border-emerald-400/40 bg-emerald-500/15 px-2 py-0.5 text-xs text-emerald-300">跟拍中</span>
-        )}
-        <div className="ml-auto flex items-center gap-1">
-          <button className="btn px-2" disabled={isLocked || !canUndo} onClick={performUndo}>
-            復原
-          </button>
-          <button className="btn px-2" disabled={isLocked || !canRedo} onClick={performRedo}>
-            重做
-          </button>
-          <button className="btn px-2" aria-pressed={ruleOfThirds} onClick={() => setRuleOfThirds((v) => !v)}>
-            三分線
-          </button>
-          <button className="btn-line px-2.5" disabled={isLocked} onClick={handleRecenterOrReset}>
-            {isMobile ? '歸零' : '還原構圖'}
-          </button>
-        </div>
-      </header>
+        </header>
+      )}
 
       <div
         ref={viewportRef}
@@ -1166,7 +1282,7 @@ export function ViewfinderHud({
           </div>
         )}
 
-        {orientationMismatch && (
+        {orientationMismatch && viewfinderMode !== '6dof' && (
           <div
             data-testid="viewfinder-orientation-hint"
             role="status"
@@ -1242,12 +1358,17 @@ export function ViewfinderHud({
         )}
       </div>
 
-      <footer aria-label="取景模式控制列" className="flex shrink-0 flex-wrap items-center gap-3 border-t border-ink-800 bg-ink-900/95 px-3 py-2">
+      <footer
+        aria-label="取景模式控制列"
+        className={`flex shrink-0 flex-wrap items-center border-t border-ink-800 bg-ink-900/95 ${
+          isMobile ? 'gap-2 px-3 py-2.5' : 'gap-3 px-3 py-2'
+        }`}
+      >
         <div role="group" aria-label="焦距快捷" className="flex items-center gap-1">
           {FOCAL_PRESETS.map((mm) => (
             <button
               key={mm}
-              className="btn px-2 tabular-nums"
+              className={`btn tabular-nums ${isMobile ? 'min-h-10 px-2.5 text-sm' : 'px-2'}`}
               aria-pressed={focal === mm}
               onClick={() => changeFocal(mm)}
             >
@@ -1260,7 +1381,7 @@ export function ViewfinderHud({
           <input
             type="range"
             aria-label="焦距"
-            className="w-28"
+            className={isMobile ? 'w-24' : 'w-28'}
             min={MIN_FOCAL}
             max={MAX_FOCAL}
             step={1}
@@ -1270,11 +1391,15 @@ export function ViewfinderHud({
           />
           <span className="w-12 text-right tabular-nums text-ink-100">{focal} mm</span>
         </label>
-        <span className="h-4 w-px bg-ink-700" />
-        <button className="btn-line w-16" disabled={!studio || isLocked} onClick={() => setPlaying(!playing)}>
+        {!isMobile && <span className="h-4 w-px bg-ink-700" />}
+        <button
+          className={`btn-line ${isMobile ? 'min-h-10 px-3 text-sm' : 'w-16'}`}
+          disabled={!studio || isLocked}
+          onClick={() => setPlaying(!playing)}
+        >
           {playing ? '暫停' : '播放'}
         </button>
-        <div className="flex min-w-44 flex-1 items-center gap-2">
+        <div className="flex min-w-36 flex-1 items-center gap-2">
           <input
             type="range"
             aria-label="目前影格"
@@ -1287,7 +1412,7 @@ export function ViewfinderHud({
             onChange={(e) => goTo(Number(e.target.value))}
             onPointerUp={(e) => e.currentTarget.blur()}
           />
-          <span className="shrink-0 text-ink-300 tabular-nums" data-testid="viewfinder-frame-readout">
+          <span className="shrink-0 text-xs text-ink-300 tabular-nums" data-testid="viewfinder-frame-readout">
             {currentFrame} / {maxFrame} 格（{(currentFrame / TIMELINE_FPS).toFixed(2)} 秒）
           </span>
         </div>
@@ -1295,7 +1420,7 @@ export function ViewfinderHud({
           {COUNTDOWN_OPTIONS.map((sec) => (
             <button
               key={sec}
-              className="btn px-2 tabular-nums"
+              className={`btn tabular-nums ${isMobile ? 'min-h-10 px-2.5 text-sm' : 'px-2'}`}
               disabled={isLocked}
               aria-pressed={countdownSec === sec}
               onClick={() => selectCountdownSec(sec)}
@@ -1307,17 +1432,19 @@ export function ViewfinderHud({
         <button
           className={
             isLocked
-              ? 'btn bg-red-600 px-3 font-medium text-white hover:bg-red-500'
-              : 'btn-line border-red-500/60 px-3 text-red-300 hover:bg-red-500/15'
+              ? `btn bg-red-600 font-medium text-white hover:bg-red-500 ${isMobile ? 'min-h-10 px-4 text-sm' : 'px-3'}`
+              : `btn-line border-red-500/60 text-red-300 hover:bg-red-500/15 ${isMobile ? 'min-h-10 px-4 text-sm' : 'px-3'}`
           }
           disabled={!studio}
           onClick={toggleRecording}
         >
-          {isLocked ? '停止 (R)' : '錄製 (R)'}
+          {isLocked ? (isMobile ? '停止' : '停止 (R)') : isMobile ? '錄製' : '錄製 (R)'}
         </button>
-        <button className="btn-solid px-3" disabled={isLocked} onClick={commitKey}>
-          打點 (G)
-        </button>
+        {!isMobile && (
+          <button className="btn-solid px-3" disabled={isLocked} onClick={commitKey}>
+            打點 (G)
+          </button>
+        )}
       </footer>
     </div>
   );
