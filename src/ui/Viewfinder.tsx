@@ -1009,17 +1009,12 @@ export function ViewfinderHud({
   };
 
   return (
-    <div
-      ref={hudRef}
-      data-testid="viewfinder-hud"
-      className={`absolute inset-0 z-10 flex flex-col touch-none select-none ${
-        isMobile
-          ? '[padding:max(1.25rem,env(safe-area-inset-top))_max(0.75rem,env(safe-area-inset-right))_max(0.75rem,env(safe-area-inset-bottom))_max(0.75rem,env(safe-area-inset-left))]'
-          : ''
-      }`}
-    >
+    <div ref={hudRef} data-testid="viewfinder-hud" className="absolute inset-0 z-10 flex flex-col touch-none select-none">
       {isMobile ? (
-        <header aria-label="取景模式工具列" className="relative flex shrink-0 items-center gap-1.5 border-b border-ink-800 bg-ink-900/95 px-2.5 py-2">
+        <header
+          aria-label="取景模式工具列"
+          className="relative flex shrink-0 items-center gap-1.5 border-b border-ink-800 bg-ink-900 pb-2 [padding-top:max(1.25rem,env(safe-area-inset-top))] [padding-left:max(0.75rem,env(safe-area-inset-left))] [padding-right:max(0.75rem,env(safe-area-inset-right))]"
+        >
           <div role="group" aria-label="取景機位" className="flex min-w-0 items-center gap-1 overflow-x-auto">
             {project.cameras.map((cam, index) => (
               <button
@@ -1360,8 +1355,10 @@ export function ViewfinderHud({
 
       <footer
         aria-label="取景模式控制列"
-        className={`flex shrink-0 flex-wrap items-center border-t border-ink-800 bg-ink-900/95 ${
-          isMobile ? 'gap-2 px-3 py-2.5' : 'gap-3 px-3 py-2'
+        className={`flex shrink-0 flex-wrap items-center border-t border-ink-800 bg-ink-900 ${
+          isMobile
+            ? 'gap-2 pt-2.5 [padding-bottom:max(0.75rem,env(safe-area-inset-bottom))] [padding-left:max(0.75rem,env(safe-area-inset-left))] [padding-right:max(0.75rem,env(safe-area-inset-right))]'
+            : 'gap-3 px-3 py-2'
         }`}
       >
         <div role="group" aria-label="焦距快捷" className="flex items-center gap-1">
