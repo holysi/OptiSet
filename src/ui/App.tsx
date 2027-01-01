@@ -43,11 +43,21 @@ import { ObjectList } from './ObjectList';
 import { OutputDialog } from './OutputDialog';
 import { Timeline, goTo } from './Timeline';
 import { Dialog } from './fields';
-import { pruneDetail, setUi, useUi, useViewedCamera } from './uiStore';
+import { ViewfinderHud } from './Viewfinder';
+import {
+  detectMobileViewport,
+  enterViewfinderFromGesture,
+  pruneDetail,
+  setUi,
+  useUi,
+  useViewedCamera,
+} from './uiStore';
+
+const MAX_PROJECT_BYTES = 20 * 1024 * 1024;
 
 function saveNow() {
   const { project } = useStore.getState();
-  const name = project.shot.name.replace(/[\\/:*?"<>|]/g, '_') || 'optiset';
+  const name = project.shot.name.replace(/[\p{Cc}\\/:*?"<>|]/gu, '_').replace(/^\.+|\.+$/g, '').trim() || 'optiset';
   download({ name: `${name}.optiset.json`, blob: new Blob([serializeProject(project)], { type: 'application/json' }) });
   markSaved(project);
 }
@@ -60,6 +70,7 @@ const confirmDiscard = () => !isDirty() || window.confirm('目前的專案有未
 
 async function open(file: File) {
   try {
+    if (file.size > MAX_PROJECT_BYTES) throw new ProjectFileError('專案檔超過 20 MB 上限。');
     const project = parseProject(await file.text());
     const known = new Set([...MOTION_LIBRARY.map((m) => m.id), ...project.importedMotions.map((m) => m.id)]);
     const lost = project.mannequins.find((m) => m.motions.some((s) => !known.has(s.motionId)));
@@ -105,7 +116,7 @@ const VIEWS: { id: ViewMode; label: string }[] = [
   { id: 'camera', label: '相機視角' },
 ];
 
-function TopBar() {
+function TopBar({ onOpenFile }: { onOpenFile: () => void }) {
   const { view, gizmo, fps, backend } = useUi();
   const shotName = useStore((s) => s.project.shot.name);
   const kind = useStore((s) => s.selection?.kind);
@@ -113,7 +124,6 @@ function TopBar() {
   const canRedo = useStore((s) => s.future.length > 0);
   const dirty = useStore((s) => s.project !== s.savedProject);
   const studio = useUi((s) => s.studio);
-  const file = useRef<HTMLInputElement>(null);
   const usable: Record<GizmoMode, boolean> = {
     move: !!kind,
     rotate: kind === 'mannequin' || kind === 'prop',
@@ -132,19 +142,7 @@ function TopBar() {
       />
       {dirty && <span className="text-ink-400">未存檔</span>}
       <button className="btn ml-2" onClick={() => confirmDiscard() && loadProject(makeProject())}>新專案</button>
-      <button className="btn" onClick={() => file.current!.click()}>開啟</button>
-      <input
-        ref={file}
-        type="file"
-        aria-label="開啟專案檔"
-        accept=".json"
-        className="hidden"
-        onChange={(e) => {
-          const f = e.target.files?.[0];
-          e.target.value = '';
-          if (f) void open(f);
-        }}
-      />
+      <button className="btn" onClick={onOpenFile}>開啟</button>
       <button className="btn" onClick={save}>存檔</button>
       <span className="mx-1 h-4 w-px bg-ink-700" />
       <button className="btn" disabled={!canUndo} onClick={undo}>復原</button>
@@ -165,6 +163,10 @@ function TopBar() {
           </button>
         ))}
       </div>
+      <span className="mx-1 h-4 w-px bg-ink-700" />
+      <button className="btn px-2" disabled={!studio} onClick={() => void enterViewfinderFromGesture()}>
+        取景模式
+      </button>
       <span className="ml-auto text-ink-400 tabular-nums" data-testid="stats" data-fps={fps}>{backend}</span>
       <button className="btn" onClick={() => setUi({ dialog: 'credits' })}>素材與授權</button>
       <button className="btn-solid" disabled={!studio} onClick={() => setUi({ dialog: 'output' })}>輸出</button>
@@ -172,14 +174,63 @@ function TopBar() {
   );
 }
 
-function Viewport() {
+function MobileStartupOverlay({ onOpenFile }: { onOpenFile: () => void }) {
+  const project = useStore((s) => s.project);
+  const studio = useUi((s) => s.studio);
+  return (
+    <div
+      data-testid="mobile-startup-overlay"
+      className="fixed inset-0 z-20 flex flex-col items-center justify-center bg-ink-950/95 [padding:max(1.5rem,env(safe-area-inset-top))_max(1.5rem,env(safe-area-inset-right))_max(1.5rem,env(safe-area-inset-bottom))_max(1.5rem,env(safe-area-inset-left))] text-center"
+    >
+      <div className="w-full max-w-sm rounded-xl border border-ink-800 bg-ink-900/95 p-6 shadow-2xl">
+        <h1 className="text-xl font-semibold tracking-wide text-key">OptiSet</h1>
+        <p className="mt-1 text-xs text-ink-400">行動取景模式</p>
+        <div className="mt-4 rounded-lg border border-ink-800 bg-ink-950/80 px-4 py-3 text-left">
+          <div className="truncate font-medium text-ink-100" data-testid="mobile-shot-name">
+            {project.shot.name}
+          </div>
+          <div className="mt-1 text-xs text-ink-400 tabular-nums">
+            {project.shot.orientation === 'landscape' ? '橫式 16:9' : '直式 9:16'} · {project.shot.frames} 格 · {project.cameras.length} 個機位
+          </div>
+        </div>
+        <div className="mt-5 flex flex-col gap-2.5">
+          <button
+            className="btn-solid h-10 w-full text-sm"
+            disabled={!studio}
+            onClick={() => void enterViewfinderFromGesture()}
+          >
+            進入取景模式
+          </button>
+          <button className="btn-line h-10 w-full text-sm" onClick={onOpenFile}>
+            開啟專案檔（.optiset.json）
+          </button>
+          <button className="btn h-9 w-full text-xs text-ink-300" onClick={() => setUi({ mobileOverlay: false })}>
+            切換至桌機編輯器
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Viewport({ onOpenFile }: { onOpenFile: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const area = useRef<HTMLDivElement>(null);
   const editor = useRef<HTMLDivElement>(null);
   const frameBox = useRef<HTMLDivElement>(null);
+  const viewfinderFrameBox = useRef<HTMLDivElement>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const view = useUi((s) => s.view);
+  const viewfinder = useUi((s) => s.viewfinder);
+  const viewfinderMode = useUi((s) => s.viewfinderMode);
+  const viewfinderCameraId = useUi((s) => s.viewfinderCameraId);
+  const xrDomOverlay = viewfinder && viewfinderMode === '6dof';
+
+  useEffect(() => {
+    document.documentElement.toggleAttribute('data-xr-overlay', xrDomOverlay);
+    return () => document.documentElement.removeAttribute('data-xr-overlay');
+  }, [xrDomOverlay]);
   const studio = useUi((s) => s.studio);
   const orientation = useStore((s) => s.project.shot.orientation);
   const cameras = useStore((s) => s.project.cameras);
@@ -195,7 +246,7 @@ function Viewport() {
     let cancelled = false;
     let created: Studio | null = null;
     const unsubscribe: (() => void)[] = [];
-    const forceWebGL = new URLSearchParams(location.search).get('backend') === 'webgl';
+    const forceWebGL = detectMobileViewport() || new URLSearchParams(location.search).get('backend') === 'webgl';
     Studio.create(
       canvas.current!,
       editor.current!,
@@ -237,7 +288,22 @@ function Viewport() {
         show();
         unsubscribe.push(
           useStore.subscribe((now, before) => {
-            if (now.project !== before.project) void s.sync(now.project);
+            if (now.loads !== before.loads) {
+              if (useUi.getState().viewfinder) {
+                const opening = now.project.cameras.some((c) => c.id === now.project.shot.opening)
+                  ? now.project.shot.opening
+                  : (now.project.cameras[0]?.id ?? null);
+                s.setViewfinderPose(null);
+                setUi({ viewfinderCameraId: opening, viewfinderRecording: false });
+              }
+            }
+            if (now.project !== before.project) {
+              void s.sync(now.project);
+              const vfCam = useUi.getState().viewfinderCameraId;
+              if (vfCam && !now.project.cameras.some((c) => c.id === vfCam)) {
+                setUi({ viewfinderCameraId: now.project.cameras[0]?.id ?? null });
+              }
+            }
             if (now.frame !== before.frame) s.setFrame(now.frame);
             if (now.selection !== before.selection) {
               setUi({ routePoint: null, detail: null, placing: null });
@@ -272,6 +338,12 @@ function Viewport() {
         const r = el?.getBoundingClientRect();
         return r && r.width > 1 ? { x: r.left - origin.left, y: r.top - origin.top, width: r.width, height: r.height } : null;
       };
+      if (viewfinder) {
+        const targetId = viewfinderCameraId && cameras.some((c) => c.id === viewfinderCameraId) ? viewfinderCameraId : viewed;
+        const box = rect(viewfinderFrameBox.current);
+        studio.setViews({ editor: null, cameras: box ? [{ id: targetId, rect: box }] : [] });
+        return;
+      }
       studio.setViews({
         editor: view === 'camera' ? null : rect(editor.current),
         cameras: view === 'editor' ? [] : [[viewed, frameBox.current] as const, ...thumbs.current].flatMap(([id, el]) => {
@@ -281,15 +353,17 @@ function Viewport() {
       });
     };
     const observer = new ResizeObserver(measure);
-    for (const el of [area.current!, editor.current!, frameBox.current!, ...thumbs.current.values()]) observer.observe(el);
+    for (const el of [area.current!, editor.current!, frameBox.current!, viewfinderFrameBox.current, ...thumbs.current.values()]) {
+      if (el) observer.observe(el);
+    }
     measure();
     return () => observer.disconnect();
-  }, [studio, view, orientation, viewed, otherIds]);
+  }, [studio, view, orientation, viewed, otherIds, viewfinder, viewfinderCameraId, cameras]);
 
   return (
-    <div ref={area} className="relative min-h-0 min-w-0 overflow-hidden bg-[#2a2d33]">
-      <canvas ref={canvas} className="absolute inset-0 size-full" />
-      <div className="absolute inset-0 flex">
+    <div ref={area} className={`relative min-h-0 min-w-0 overflow-hidden ${xrDomOverlay ? 'bg-transparent' : 'bg-[#2a2d33]'}`}>
+      <canvas ref={canvas} className={`absolute inset-0 size-full ${xrDomOverlay ? 'pointer-events-none opacity-0' : ''}`} />
+      <div className={viewfinder ? 'hidden' : 'absolute inset-0 flex'}>
         <div
           ref={editor}
           data-testid="editor-view"
@@ -346,8 +420,9 @@ function Viewport() {
           )}
         </div>
       </div>
+      {viewfinder && <ViewfinderHud frameBoxRef={viewfinderFrameBox} onOpenFile={onOpenFile} onSave={save} />}
       {(loading || failure) && (
-        <div className="absolute inset-0 grid place-items-center bg-ink-950 p-8 text-center">
+        <div className="absolute inset-0 z-30 grid place-items-center bg-ink-950 p-8 text-center">
           <p role={failure ? 'alert' : 'status'} className="max-w-md leading-relaxed">{failure ?? '正在準備攝影棚…'}</p>
         </div>
       )}
@@ -381,11 +456,12 @@ function SaveNotice() {
   );
 }
 
-/** 播放：依實際時間推進播放頭；輸出不使用這條路徑。 */
+/** 播放：依實際時間推進播放頭；輸出不使用這條路徑。WebXR 6DoF 期間改由 XR 影格迴圈推進。 */
 function usePlayback() {
   const playing = useStore((s) => s.playing);
+  const xrActive = useUi((s) => s.viewfinder && s.viewfinderMode === '6dof');
   useEffect(() => {
-    if (!playing) return;
+    if (!playing || xrActive) return;
     let last = performance.now();
     let raf = requestAnimationFrame(function step(now) {
       const { frame, project } = useStore.getState();
@@ -396,9 +472,11 @@ function usePlayback() {
     });
     return () => {
       cancelAnimationFrame(raf);
-      setFrame(Math.min(Math.round(useStore.getState().frame), useStore.getState().project.shot.frames - 1));
+      if (!useUi.getState().viewfinderRecording) {
+        setFrame(Math.min(Math.round(useStore.getState().frame), useStore.getState().project.shot.frames - 1));
+      }
     };
-  }, [playing]);
+  }, [playing, xrActive]);
 }
 
 /** 刪除細項；沒有選取細項時回傳 false。 */
@@ -441,6 +519,7 @@ function removeDetail(): boolean {
 function useShortcuts() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (useUi.getState().viewfinder) return;
       const el = e.target as HTMLElement;
       // 對話框開啟時（尤其是輸出中）不可更動專案
       if (document.querySelector('dialog[open]')) return;
@@ -489,21 +568,48 @@ function useShortcuts() {
 export function App() {
   usePlayback();
   useShortcuts();
-  const { dialog, problem } = useUi();
+  const { dialog, problem, viewfinder, mobileOverlay } = useUi();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const triggerOpen = () => fileInputRef.current?.click();
+  const hideEditor = viewfinder || mobileOverlay;
+
+  useEffect(() => {
+    const syncViewport = () => setUi({ isMobile: detectMobileViewport() });
+    window.addEventListener('resize', syncViewport);
+    window.addEventListener('orientationchange', syncViewport);
+    return () => {
+      window.removeEventListener('resize', syncViewport);
+      window.removeEventListener('orientationchange', syncViewport);
+    };
+  }, []);
+
   return (
-    <div className="grid h-full grid-rows-[2.75rem_minmax(0,1fr)_auto]">
-      <TopBar />
-      <main className="grid min-h-0 grid-cols-[15rem_minmax(0,1fr)_19rem]">
-        <ObjectList />
-        <Viewport />
-        <Inspector />
+    <div className={hideEditor ? 'grid h-full grid-rows-[minmax(0,1fr)]' : 'grid h-full grid-rows-[2.75rem_minmax(0,1fr)_auto]'}>
+      <input
+        ref={fileInputRef}
+        type="file"
+        aria-label="開啟專案檔"
+        accept=".json"
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = '';
+          if (f) void open(f);
+        }}
+      />
+      {!hideEditor && <TopBar onOpenFile={triggerOpen} />}
+      <main className={hideEditor ? 'grid min-h-0 grid-cols-[minmax(0,1fr)]' : 'grid min-h-0 grid-cols-[15rem_minmax(0,1fr)_19rem]'}>
+        {!hideEditor && <ObjectList />}
+        <Viewport onOpenFile={triggerOpen} />
+        {!hideEditor && <Inspector />}
       </main>
-      <Timeline />
+      {!hideEditor && <Timeline />}
+      {mobileOverlay && !viewfinder && <MobileStartupOverlay onOpenFile={triggerOpen} />}
       {dialog === 'output' && <OutputDialog />}
       {dialog === 'credits' && <CreditsDialog />}
       {dialog === 'saveNotice' && <SaveNotice />}
       {problem && (
-        <div role="alert" className="fixed bottom-4 left-1/2 z-10 flex max-w-xl -translate-x-1/2 items-start gap-3 rounded-lg border border-red-400/50 bg-ink-850 px-4 py-3 shadow-xl">
+        <div role="alert" className="fixed bottom-4 left-1/2 z-40 flex max-w-xl -translate-x-1/2 items-start gap-3 rounded-lg border border-red-400/50 bg-ink-850 px-4 py-3 shadow-xl">
           <p className="leading-relaxed">{problem}</p>
           <button className="btn shrink-0" onClick={() => setUi({ problem: null })}>關閉</button>
         </div>

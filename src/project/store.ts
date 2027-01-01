@@ -1,9 +1,10 @@
 import { create } from 'zustand';
 import { makeCamera, makeHold, makeMotionSegment, makeMove, makeProject, newId, nextName } from './defaults';
-import { cameraAt, onAirAt, takesOf } from '../shot/camera';
+import { cameraAt, onAirAt, shotPoseAt, takesOf, trackOffset } from '../shot/camera';
 import { segmentAt } from '../shot/travel';
+import type { ViewfinderSample } from '../shot/viewfinder';
 import { MAX_SPANS } from './types';
-import type { Camera, CameraPose, Cut, Hold, Light, Mannequin, MotionSegment, Move, Presence, Project, Prop, Selection, Vec3 } from './types';
+import type { Camera, CameraKey, CameraPose, Cut, Hold, Light, Mannequin, MotionSegment, Move, Presence, Project, Prop, Selection, Vec3 } from './types';
 
 const HISTORY_LIMIT = 100;
 /** 同一個來源在這段時間內的連續變更，合併成一個復原步驟。 */
@@ -199,6 +200,107 @@ export function patchCameraPose(id: string, patch: Partial<CameraPose>) {
     (p) => ({ ...p, cameras: p.cameras.map((c) => (c.id === id ? change(c) : c)) }),
     `pose:${id}:${frame}:${Object.keys(patch).join()}`,
   );
+}
+
+function subtractOffset(pose: CameraPose, offset: Vec3): CameraPose {
+  return {
+    position: [pose.position[0] - offset[0], pose.position[1] - offset[1], pose.position[2] - offset[2]],
+    target: [pose.target[0] - offset[0], pose.target[1] - offset[1], pose.target[2] - offset[2]],
+    focal: pose.focal,
+  };
+}
+
+/** 取景模式單格打點（G）：於指定整數格新增／覆寫關鍵影格，自動解除 aim、扣除 follow 偏移，靜態機位 >0 格時補齊第 0 格。 */
+export function keyViewfinderPose(id: string, rawFrame: number, worldPose: CameraPose) {
+  const targetFrame = Math.min(Math.max(0, Math.round(rawFrame)), Math.max(0, get().project.shot.frames - 1));
+  edit((p) => {
+    const camera = p.cameras.find((c) => c.id === id);
+    if (!camera) return p;
+    const stored = subtractOffset(worldPose, trackOffset(p, camera, targetFrame));
+    const keys = [...camera.keys];
+    if (keys.length === 0 && targetFrame > 0) {
+      const seedTarget = camera.track?.mode === 'aim' ? shotPoseAt(p, camera, 0).target : camera.target;
+      keys.push({
+        id: newId(),
+        frame: 0,
+        position: camera.position,
+        target: seedTarget,
+        focal: camera.focal,
+      });
+    }
+    const existing = keys.findIndex((k) => k.frame === targetFrame);
+    const key: CameraKey = {
+      id: existing >= 0 ? keys[existing].id : newId(),
+      frame: targetFrame,
+      ...stored,
+    };
+    if (existing >= 0) keys[existing] = key;
+    else keys.push(key);
+    keys.sort((a, b) => a.frame - b.frame);
+    const track = camera.track?.mode === 'aim' ? null : camera.track;
+    return {
+      ...p,
+      cameras: p.cameras.map((c) => (c.id === id ? { ...c, keys, track } : c)),
+    };
+  });
+}
+
+/**
+ * 取景模式即時錄製提交：在單一 edit() 交易內覆寫 [startFrame, stopFrame] 區間關鍵影格並保留區間外運鏡；
+ * 若原為靜態機位且 startFrame > 0，於 startFrame - 1 補寫原靜態姿態；
+ * 同時解除 aim、扣除 follow 偏移，確保整次錄製對應單一步驟復原。
+ */
+export function commitViewfinderTake(
+  id: string,
+  samples: readonly ViewfinderSample[],
+  startFrame: number,
+  stopFrame: number,
+) {
+  if (samples.length === 0) return;
+  edit((p) => {
+    const camera = p.cameras.find((c) => c.id === id);
+    if (!camera) return p;
+    const maxFrame = Math.max(0, p.shot.frames - 1);
+    const start = Math.min(Math.max(0, Math.round(startFrame)), maxFrame);
+    const stop = Math.min(Math.max(start, Math.round(stopFrame)), maxFrame);
+
+    const normalized = new Map<number, CameraPose>();
+    for (const s of samples) {
+      const f = Math.round(s.frame);
+      if (f < start || f > stop) continue;
+      normalized.set(f, s.pose);
+    }
+    if (normalized.size === 0) return p;
+
+    const kept = camera.keys.filter((k) => k.frame < start || k.frame > stop);
+    const boundary: CameraKey[] = [];
+    if (camera.keys.length === 0 && start > 0) {
+      const boundaryFrame = start - 1;
+      const boundaryTarget = camera.track?.mode === 'aim' ? shotPoseAt(p, camera, boundaryFrame).target : camera.target;
+      boundary.push({
+        id: newId(),
+        frame: boundaryFrame,
+        position: camera.position,
+        target: boundaryTarget,
+        focal: camera.focal,
+      });
+    }
+
+    const recorded: CameraKey[] = [...normalized.entries()]
+      .sort((a, b) => a[0] - b[0])
+      .map(([f, worldPose]) => ({
+        id: newId(),
+        frame: f,
+        ...subtractOffset(worldPose, trackOffset(p, camera, f)),
+      }));
+
+    const keys = [...kept, ...boundary, ...recorded].sort((a, b) => a.frame - b.frame);
+    const track = camera.track?.mode === 'aim' ? null : camera.track;
+    return {
+      ...p,
+      cameras: p.cameras.map((c) => (c.id === id ? { ...c, keys, track } : c)),
+    };
+  });
 }
 
 /** 新機位沿用目前的編輯視角。 */

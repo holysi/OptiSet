@@ -18,13 +18,21 @@ html,
 body,
 #root {
   height: 100%;
+  height: 100dvh;
   margin: 0;
   overflow: hidden;
+  overscroll-behavior: none;
   background: var(--color-ink-950);
   color: var(--color-ink-100);
   color-scheme: dark;
   font-family: var(--font-sans);
   font-size: 13px;
+}
+
+html[data-xr-overlay],
+html[data-xr-overlay] body,
+html[data-xr-overlay] #root {
+  background: transparent;
 }
 
 @utility btn {

@@ -27,8 +27,9 @@ import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { clipDrift, conform, decodeMotion, motionSeconds, type MotionClip } from '../motion/clip';
 import { DEFAULT_IDLE, DEFAULT_WALK, loadLibraryMotion } from '../motion/library';
 import type { Pass } from '../output/passes';
-import type { Hold, Light, Mannequin, Project, Prop, PropKind, Selection, Vec3 } from '../project/types';
+import type { CameraPose, Hold, Light, Mannequin, Project, Prop, PropKind, Selection, Vec3 } from '../project/types';
 import { onAirAt, shotPoseAt, trackOffset, verticalFov } from '../shot/camera';
+import { wrapAngleDeg } from '../shot/viewfinder';
 import { chestAt, isPresent, mannequinAt, mannequinLegs, type TravelLeg } from '../shot/travel';
 import { CameraRig, HELPER_LAYER, LightIcon, makeHelpers, toHelperLayer, type RoutePath } from './helpers';
 import { StudioLight } from './lights';
@@ -78,6 +79,7 @@ export interface StudioEvents {
 }
 
 const PREVIEW_SAMPLES = { blocker: 12, filter: 20 };
+const MOBILE_PREVIEW_SAMPLES = { blocker: 4, filter: 6 };
 const OUTPUT_SAMPLES = { blocker: 32, filter: 64 };
 /** 打光畫面以兩倍邊長算圖再縮小，消除陰影交界的取樣雜點與鋸齒。 */
 const LIT_SUPERSAMPLE = 2;
@@ -115,6 +117,12 @@ export interface Views {
   editor: Rect | null;
   /** 依序繪製的機位畫面。 */
   cameras: { id: string; rect: Rect }[];
+}
+export interface XRSessionCallbacks {
+  onPose(sample: { position: Vec3; yaw: number; pitch: number; timeMs: number }): void;
+  onTrackingLost(lost: boolean): void;
+  onSessionEnd(): void;
+  onFrame?(timeMs: number): void;
 }
 /** 一段連續畫面：同一個機位的一串格，共用同一組深度範圍。 */
 export interface OutputTake {
@@ -156,11 +164,25 @@ export class Studio {
   private routes: RoutePath[] = [];
   private frame = 0;
   private views: Views = { editor: null, cameras: [] };
+  private viewfinderOverride: { cameraId: string; pose: CameraPose } | null = null;
+  private mobilePreview = false;
   private dirty = true;
   private busy = false;
   private disposed = false;
   private stats = { frames: 0, since: performance.now() };
   private syncing: Promise<void> = Promise.resolve();
+  private xrSession: XRSession | null = null;
+  private xrCallbacks: XRSessionCallbacks | null = null;
+  private xrTrackingLostState: boolean | null = null;
+  private lastXrYaw = 0;
+  private readonly handleXrSessionEnd = () => {
+    const callbacks = this.xrCallbacks;
+    this.xrSession = null;
+    this.xrCallbacks = null;
+    this.xrTrackingLostState = null;
+    this.dirty = true;
+    callbacks?.onSessionEnd();
+  };
 
   private constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -170,6 +192,7 @@ export class Studio {
     this.renderer = new WebGPURenderer({ canvas, antialias: true, forceWebGL, powerPreference: 'high-performance' });
     this.renderer.shadowMap.enabled = true;
     this.renderer.toneMapping = NeutralToneMapping;
+    if (forceWebGL) this.configureXR();
     this.renderer.onDeviceLost = (info) => {
       if (!this.disposed) events.onDeviceLost(info.message ?? '');
     };
@@ -186,12 +209,53 @@ export class Studio {
     this.depthMaterial.colorNode = vec3(value);
   }
 
+  private configureXR() {
+    this.renderer.xr.enabled = true;
+    this.renderer.xr.setReferenceSpaceType('local-floor');
+    // 維持不透明 3D 棚景背景（alpha = 1），避免 Three.js 因 immersive-ar 的 alpha-blend 改寫為透明
+    this.renderer.xr.getEnvironmentBlendMode = () => 'opaque';
+  }
+
   static async create(canvas: HTMLCanvasElement, pointerArea: HTMLElement, events: StudioEvents, forceWebGL: boolean) {
     const studio = new Studio(canvas, events, forceWebGL);
     await studio.renderer.init();
     studio.setupControls(pointerArea);
-    studio.renderer.setAnimationLoop(() => studio.tick());
+    studio.renderer.setAnimationLoop((time, frame) => studio.tick(time, frame));
     return studio;
+  }
+
+  async startXRSession(session: XRSession, callbacks: XRSessionCallbacks) {
+    await this.stopXRSession();
+    this.configureXR();
+    this.xrSession = session;
+    this.xrCallbacks = callbacks;
+    this.xrTrackingLostState = null;
+    this.lastXrYaw = 0;
+    try {
+      await this.renderer.xr.setSession(session);
+      session.addEventListener('end', this.handleXrSessionEnd);
+      this.dirty = true;
+    } catch (err) {
+      this.xrSession = null;
+      this.xrCallbacks = null;
+      this.xrTrackingLostState = null;
+      throw err;
+    }
+  }
+
+  async stopXRSession() {
+    const session = this.xrSession;
+    this.xrSession = null;
+    this.xrCallbacks = null;
+    this.xrTrackingLostState = null;
+    if (!session) return;
+    session.removeEventListener('end', this.handleXrSessionEnd);
+    try {
+      await session.end();
+    } catch {
+      // session 可能已被系統返回鍵結束
+    }
+    this.dirty = true;
   }
 
   get backend() {
@@ -466,6 +530,41 @@ export class Studio {
     this.dirty = true;
   }
 
+  /** 取景模式即時機位預覽覆寫；僅影響即時監看預覽，輸出期間會忽略此覆寫以確保確定性。 */
+  setViewfinderPose(override: { cameraId: string; pose: CameraPose } | null) {
+    this.viewfinderOverride = override;
+    if (this.busy) return;
+    if (override) {
+      const rig = this.rigs.get(override.cameraId);
+      if (rig) {
+        this.applyRigPose(rig, override.pose);
+        this.dirty = true;
+      }
+      return;
+    }
+    this.applyFrame();
+  }
+
+  /** 手機取景即時預覽降級：限制像素倍率並降低軟陰影取樣，不影響桌機預覽與輸出畫質。 */
+  setMobilePreview(enabled: boolean) {
+    if (this.mobilePreview === enabled) return;
+    this.mobilePreview = enabled;
+    if (!this.busy) {
+      const samples = enabled ? MOBILE_PREVIEW_SAMPLES : PREVIEW_SAMPLES;
+      shadowSamples.blocker.value = samples.blocker;
+      shadowSamples.filter.value = samples.filter;
+    }
+    this.dirty = true;
+  }
+
+  private applyRigPose(rig: CameraRig, pose: CameraPose) {
+    rig.camera.position.set(...pose.position);
+    rig.camera.lookAt(...pose.target);
+    rig.focal = pose.focal;
+    rig.camera.fov = verticalFov(pose.focal, rig.camera.aspect);
+    rig.camera.updateProjectionMatrix();
+  }
+
   /** 把目前格的姿勢、相機、燈光與編輯輔助物件套用到場景。 */
   private applyFrame() {
     const { project } = this;
@@ -503,12 +602,11 @@ export class Studio {
     }
     for (const data of project.cameras) {
       const rig = this.rigs.get(data.id)!;
-      const pose = shotPoseAt(project, data, frame);
-      rig.camera.position.set(...pose.position);
-      rig.camera.lookAt(...pose.target);
-      rig.focal = pose.focal;
-      rig.camera.fov = verticalFov(pose.focal, rig.camera.aspect);
-      rig.camera.updateProjectionMatrix();
+      const pose =
+        !this.busy && this.viewfinderOverride?.cameraId === data.id
+          ? this.viewfinderOverride.pose
+          : shotPoseAt(project, data, frame);
+      this.applyRigPose(rig, pose);
     }
   }
 
@@ -572,7 +670,7 @@ export class Studio {
     const { gizmo, proxy, mode } = this;
     const movable = mannequin ?? prop ?? (light && light.kind !== 'ambient' ? light : undefined);
     const camera = s?.kind === 'camera' ? project.cameras.find((c) => c.id === s.id) : undefined;
-    if (this.placing || (!movable && !camera)) {
+    if (this.placing || this.views.editor === null || (!movable && !camera)) {
       gizmo.detach();
       return;
     }
@@ -613,7 +711,7 @@ export class Studio {
 
   // ---- 預覽 ----
 
-  private tick() {
+  private tick(_time?: number, xrFrame?: XRFrame) {
     const now = performance.now();
     if (now - this.stats.since > 1000) {
       this.events.onStats({
@@ -621,6 +719,36 @@ export class Studio {
         backend: this.backend,
       });
       this.stats = { frames: 0, since: now };
+    }
+    if (this.xrSession && xrFrame) {
+      const refSpace = this.renderer.xr.getReferenceSpace();
+      const pose = refSpace ? xrFrame.getViewerPose(refSpace) : null;
+      const lost = !pose || pose.emulatedPosition;
+      if (this.xrTrackingLostState !== lost) {
+        this.xrTrackingLostState = lost;
+        this.xrCallbacks?.onTrackingLost(lost);
+      }
+      if (!lost && pose) {
+        const { position: p, orientation: o } = pose.transform;
+        const q = new Quaternion(o.x, o.y, o.z, o.w);
+        const forward = new Vector3(0, 0, -1).applyQuaternion(q);
+        const horiz = Math.hypot(forward.x, forward.z);
+        const yaw = horiz < 1e-4 ? this.lastXrYaw : wrapAngleDeg(Math.atan2(forward.x, -forward.z) * DEG);
+        this.lastXrYaw = yaw;
+        const pitch = Math.atan2(forward.y, horiz) * DEG;
+        this.xrCallbacks?.onPose({
+          position: [p.x, p.y, p.z],
+          yaw,
+          pitch,
+          timeMs: now,
+        });
+      }
+      this.xrCallbacks?.onFrame?.(now);
+      if (!pose || this.busy || this.disposed) return;
+      this.dirty = false;
+      this.stats.frames++;
+      this.renderPreview();
+      return;
     }
     if (this.busy || !this.dirty || this.disposed) return;
     this.dirty = false;
@@ -630,30 +758,62 @@ export class Studio {
 
   private renderPreview() {
     const { renderer } = this;
-    const ratio = Math.min(window.devicePixelRatio, 2);
-    const [w, h] = [this.canvas.clientWidth, this.canvas.clientHeight];
-    if (!w || !h) return;
-    const size = renderer.getSize(new Vector2());
-    if (size.x !== w || size.y !== h || renderer.getPixelRatio() !== ratio) {
-      renderer.setPixelRatio(ratio);
-      renderer.setSize(w, h, false);
+    const xrPresenting = renderer.xr.isPresenting;
+    const xrTarget = xrPresenting ? renderer.getOutputRenderTarget() : null;
+    if (!xrPresenting) {
+      const ratio = Math.min(window.devicePixelRatio, this.mobilePreview ? 1.5 : 2);
+      const [w, h] = [this.canvas.clientWidth, this.canvas.clientHeight];
+      if (!w || !h) return;
+      const size = renderer.getSize(new Vector2());
+      if (size.x !== w || size.y !== h || renderer.getPixelRatio() !== ratio) {
+        renderer.setPixelRatio(ratio);
+        renderer.setSize(w, h, false);
+      }
     }
-    renderer.setScissorTest(true);
-    renderer.autoClear = true;
-    const shots = this.views.cameras.flatMap(({ id, rect }) => ({ rig: this.rigs.get(id), rect }));
-    for (const { rig, rect } of [{ rig: null, rect: this.views.editor }, ...shots]) {
-      if (rig === undefined || !rect || rect.width < 2 || rect.height < 2) continue;
-      const camera = rig?.camera ?? this.editorCamera;
-      camera.aspect = rect.width / rect.height;
-      if (rig) camera.fov = verticalFov(rig.focal, camera.aspect);
-      camera.updateProjectionMatrix();
-      rig?.refreshFrustum();
-      renderer.setViewport(rect.x, rect.y, rect.width, rect.height);
-      renderer.setScissor(rect.x, rect.y, rect.width, rect.height);
-      renderer.render(this.scene, camera);
-      renderer.autoClear = false;
+    const prevXrEnabled = renderer.xr.enabled;
+    const prevScissorTest = xrTarget ? xrTarget.scissorTest : false;
+    const prevViewport = xrTarget ? xrTarget.viewport.clone() : null;
+    const prevScissor = xrTarget ? xrTarget.scissor.clone() : null;
+    // 以虛擬取景機位（含相對對齊、比例尺、焦距與防手震）算圖，避免 Renderer 覆寫為原始 XR 雙眼相機
+    if (xrPresenting) renderer.xr.enabled = false;
+    try {
+      renderer.setScissorTest(true);
+      renderer.autoClear = true;
+      const shots = this.views.cameras.flatMap(({ id, rect }) => ({ rig: this.rigs.get(id), rect }));
+      for (const { rig, rect } of [{ rig: null, rect: this.views.editor }, ...shots]) {
+        if (rig === undefined || !rect || rect.width < 2 || rect.height < 2) continue;
+        const camera = rig?.camera ?? this.editorCamera;
+        camera.aspect = rect.width / rect.height;
+        if (rig) camera.fov = verticalFov(rig.focal, camera.aspect);
+        camera.updateProjectionMatrix();
+        rig?.refreshFrustum();
+        if (xrTarget) {
+          const [cw, ch] = [this.canvas.clientWidth, this.canvas.clientHeight];
+          const sx = cw > 0 ? xrTarget.width / cw : 1;
+          const sy = ch > 0 ? xrTarget.height / ch : 1;
+          const vx = Math.max(0, Math.round(rect.x * sx));
+          const vy = Math.max(0, Math.round(rect.y * sy));
+          const vw = Math.min(xrTarget.width - vx, Math.max(1, Math.round(rect.width * sx)));
+          const vh = Math.min(xrTarget.height - vy, Math.max(1, Math.round(rect.height * sy)));
+          xrTarget.viewport.set(vx, vy, vw, vh);
+          xrTarget.scissor.set(vx, vy, vw, vh);
+          xrTarget.scissorTest = true;
+        } else {
+          renderer.setViewport(rect.x, rect.y, rect.width, rect.height);
+          renderer.setScissor(rect.x, rect.y, rect.width, rect.height);
+        }
+        renderer.render(this.scene, camera);
+        renderer.autoClear = false;
+      }
+      renderer.autoClear = true;
+    } finally {
+      if (xrTarget && prevViewport && prevScissor) {
+        xrTarget.viewport.copy(prevViewport);
+        xrTarget.scissor.copy(prevScissor);
+        xrTarget.scissorTest = prevScissorTest;
+      }
+      if (xrPresenting) renderer.xr.enabled = prevXrEnabled;
     }
-    renderer.autoClear = true;
   }
 
   /** 走路動作的自然速度（公尺／秒，身高 1.68 公尺）；找不到明確的著地時為 null。 */
@@ -695,8 +855,9 @@ export class Studio {
   }
 
   endOutput() {
-    shadowSamples.blocker.value = PREVIEW_SAMPLES.blocker;
-    shadowSamples.filter.value = PREVIEW_SAMPLES.filter;
+    const samples = this.mobilePreview ? MOBILE_PREVIEW_SAMPLES : PREVIEW_SAMPLES;
+    shadowSamples.blocker.value = samples.blocker;
+    shadowSamples.filter.value = samples.filter;
     this.busy = false;
     this.applyFrame();
   }
@@ -835,6 +996,7 @@ export class Studio {
 
   dispose() {
     this.disposed = true;
+    void this.stopXRSession();
     this.renderer.setAnimationLoop(null);
     this.orbit?.dispose();
     this.gizmo?.dispose();
