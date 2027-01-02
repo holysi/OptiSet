@@ -1,0 +1,331 @@
+{
+  "version": 1,
+  "categories": [
+    {
+      "id": "establishing",
+      "name": "空間建立與開場轉場",
+      "subtitle": "Establishing & Transitions",
+      "description": "放在一場戲的開頭或結尾，用來交代時間、地點與人物處境。"
+    },
+    {
+      "id": "character-intro",
+      "name": "人物登場與氣場塑造",
+      "subtitle": "Character Introduction",
+      "description": "在短短幾秒內確立角色的性格、地位或命運。"
+    },
+    {
+      "id": "dialogue",
+      "name": "對話與衝突張力",
+      "subtitle": "Dialogue & Conflict",
+      "description": "雙人或多人對手戲時最標準的剪輯骨架與心理壓迫運鏡。"
+    },
+    {
+      "id": "action-suspense",
+      "name": "動作、追逐與懸疑",
+      "subtitle": "Action, Chase & Suspense",
+      "description": "拉高腎上腺素或製造「下一秒會出事」的懸疑節奏。"
+    },
+    {
+      "id": "emotional",
+      "name": "情緒轉折與內心戲",
+      "subtitle": "Emotional Beats",
+      "description": "不用台詞就能傳達悲傷、孤獨、時間流逝或頓悟。"
+    },
+    {
+      "id": "ending",
+      "name": "經典結尾樣板",
+      "subtitle": "Ending Tropes",
+      "description": "為整部片或單集短劇留下餘韻或反轉懸念。"
+    }
+  ],
+  "templates": [
+    {
+      "id": "establishing-skyline",
+      "categoryId": "establishing",
+      "name": "空鏡建立鏡頭",
+      "subtitle": "Establishing Shot",
+      "visual": "廣角緩慢橫移升空拍過建築群輪廓，光線從白晝轉為黃昏。",
+      "purpose": "交代場次切換、時代與空間氛圍。",
+      "tip": "建議輸出深度與打光畫面，交由下游 AI 補上城市細節與天空。",
+      "file": "establishing-skyline.optiset.json",
+      "stats": {
+        "mannequins": 0,
+        "cameras": 1,
+        "frames": 120,
+        "seconds": 5
+      }
+    },
+    {
+      "id": "car-tracking",
+      "categoryId": "establishing",
+      "name": "車輛行駛跟拍",
+      "subtitle": "Car Tracking / Driving Shot",
+      "visual": "先從側窗外跟拍駕駛看街景，再切至引擎蓋前拍車內兩人移動對話。",
+      "purpose": "在移動中推進劇情，以窗外流動街景映照角色思緒。",
+      "tip": "車體方塊與街柱會隨車速產生視差，建議輸出深度＋角色色塊讓下游 AI 生成車廂與夜景。",
+      "file": "car-tracking.optiset.json",
+      "stats": {
+        "mannequins": 2,
+        "cameras": 2,
+        "frames": 120,
+        "seconds": 5
+      }
+    },
+    {
+      "id": "station-reunion",
+      "categoryId": "establishing",
+      "name": "機場／車站離別或重逢",
+      "subtitle": "Station Departure / Reunion",
+      "visual": "先以低角度跟拍奔跑背影與行李，再切大廳廣角看兩人在人潮中央相遇。",
+      "purpose": "快速製造情感高潮或人生轉折點。",
+      "tip": "人潮受限於最多 4 個假人，建議讓下游 AI 依大廳深度與柱列延伸背景人群。",
+      "file": "station-reunion.optiset.json",
+      "stats": {
+        "mannequins": 4,
+        "cameras": 2,
+        "frames": 120,
+        "seconds": 5
+      }
+    },
+    {
+      "id": "tilt-up-reveal",
+      "categoryId": "character-intro",
+      "name": "從腳往上搖攝",
+      "subtitle": "Tilt-Up Reveal",
+      "visual": "從地面雙腳特寫出發，機位一路向上搖攝並微升，最後停在角色臉部。",
+      "purpose": "強調角色的威嚴、神秘感、魅力或強者壓迫感。",
+      "tip": "中長焦 65mm 壓縮背景，直接輸出骨架＋打光即可穩定控制人物比例。",
+      "file": "tilt-up-reveal.optiset.json",
+      "stats": {
+        "mannequins": 1,
+        "cameras": 1,
+        "frames": 96,
+        "seconds": 4
+      }
+    },
+    {
+      "id": "backlit-silhouette",
+      "categoryId": "character-intro",
+      "name": "逆光剪影登場",
+      "subtitle": "Backlit Silhouette Entrance",
+      "visual": "角色穿過後方強烈逆光的門框走向前景，正面維持深沉剪影。",
+      "purpose": "營造英雄救場、反派現身或命運降臨的戲劇張力。",
+      "tip": "打光畫面已預設強背光與低補光，交給下游 AI 加上煙霧與體積光效果極佳。",
+      "file": "backlit-silhouette.optiset.json",
+      "stats": {
+        "mannequins": 1,
+        "cameras": 1,
+        "frames": 96,
+        "seconds": 4
+      }
+    },
+    {
+      "id": "mirror-shot",
+      "categoryId": "character-intro",
+      "name": "鏡中倒影",
+      "subtitle": "Mirror Shot",
+      "visual": "從角色肩後望向鏡框，透過對稱假人呈現凝視鏡中自己的構圖。",
+      "purpose": "象徵自我審視、內心掙扎、雙重人格或重大抉擇。",
+      "tip": "鏡後以第二個假人模擬倒影（角色色不同方便 AI 區分真身與鏡像），搭配深度圖保留鏡框邊界。",
+      "file": "mirror-shot.optiset.json",
+      "stats": {
+        "mannequins": 2,
+        "cameras": 1,
+        "frames": 96,
+        "seconds": 4
+      }
+    },
+    {
+      "id": "shot-reverse-ots",
+      "categoryId": "dialogue",
+      "name": "正反打與過肩鏡頭",
+      "subtitle": "Shot / Reverse Shot & OTS",
+      "visual": "雙人中景開場，依 180 度軸線原則在 A、B 兩側過肩機位之間交替切換。",
+      "purpose": "電影對話的標準剪輯骨架，維持空間軸線並帶入雙方視角。",
+      "tip": "三個機位皆位於軸線同側（+Z），可直接調整時間軸上的切換點配合台詞節奏。",
+      "file": "shot-reverse-ots.optiset.json",
+      "stats": {
+        "mannequins": 2,
+        "cameras": 3,
+        "frames": 144,
+        "seconds": 6
+      }
+    },
+    {
+      "id": "dolly-zoom",
+      "categoryId": "dialogue",
+      "name": "希區考克變焦",
+      "subtitle": "Dolly Zoom / Vertigo Effect",
+      "visual": "機位前推的同時焦距從 85mm 拉廣至 24mm，主角大小維持不變而背景廊柱劇烈拉伸。",
+      "purpose": "表現角色意識到恐怖真相、震驚、暈眩或心理崩潰的瞬間。",
+      "tip": "後方廊柱提供強烈的空間透視變化，輸出深度圖能讓下游 AI 完整還原空間扭曲感。",
+      "file": "dolly-zoom.optiset.json",
+      "stats": {
+        "mannequins": 1,
+        "cameras": 1,
+        "frames": 96,
+        "seconds": 4
+      }
+    },
+    {
+      "id": "table-confrontation",
+      "categoryId": "dialogue",
+      "name": "桌面／餐桌對峙",
+      "subtitle": "Across-the-Table Confrontation",
+      "visual": "兩人隔桌對坐，從雙人中景緩慢推進後，連續切往雙方逐步逼近的特寫。",
+      "purpose": "透過景別緊縮，將審訊、談判或爭執的心理壓迫具象化。",
+      "tip": "頂置聚光燈營造審訊室氛圍，可將棚景改為灰棚並調暖色溫轉為餐廳對談。",
+      "file": "table-confrontation.optiset.json",
+      "stats": {
+        "mannequins": 2,
+        "cameras": 3,
+        "frames": 144,
+        "seconds": 6
+      }
+    },
+    {
+      "id": "peeking-framing",
+      "categoryId": "action-suspense",
+      "name": "門縫／遮蔽物偷窺視角",
+      "subtitle": "Peeking / Foreground Framing",
+      "visual": "透過半掩門縫與牆角偷看屋內主角，機位帶有些微手持呼吸晃動。",
+      "purpose": "無需台詞即暗示有人暗中監視，製造強烈懸疑與不安全感。",
+      "tip": "前景門框會產生強烈深度階層，讓下游 AI 自然做出前景失焦的偷窺景深。",
+      "file": "peeking-framing.optiset.json",
+      "stats": {
+        "mannequins": 1,
+        "cameras": 1,
+        "frames": 96,
+        "seconds": 4
+      }
+    },
+    {
+      "id": "turn-jump-scare",
+      "categoryId": "action-suspense",
+      "name": "回頭與突然驚嚇",
+      "subtitle": "Turn Around / Jump Scare",
+      "visual": "角色轉身查看後方卻空無一人，轉回正面瞬間威脅者突襲現身並切往貼臉特寫。",
+      "purpose": "恐怖與驚悚片最經典的節奏操控與反拍驚嚇公式。",
+      "tip": "威脅者透過「出現時段」於第 72 格瞬間現身並觸發冷白閃光，可視需求微調切點格數。",
+      "file": "turn-jump-scare.optiset.json",
+      "stats": {
+        "mannequins": 2,
+        "cameras": 2,
+        "frames": 96,
+        "seconds": 4
+      }
+    },
+    {
+      "id": "slow-mo-impact",
+      "categoryId": "action-suspense",
+      "name": "子彈時間／關鍵動作定格",
+      "subtitle": "Slow-Motion / Bullet-Time Impact",
+      "visual": "兩人交鋒瞬間與周圍碎片懸浮定格，機位高速環繞 140 度掃過衝擊現場。",
+      "purpose": "放大物理衝擊力，延長觀眾的屏息時間。",
+      "tip": "棚內無慢動作變速，改以動作定格＋懸浮方塊碎片＋環繞機位重現子彈時間視差。",
+      "file": "slow-mo-impact.optiset.json",
+      "stats": {
+        "mannequins": 2,
+        "cameras": 1,
+        "frames": 96,
+        "seconds": 4
+      }
+    },
+    {
+      "id": "pov-chase",
+      "categoryId": "action-suspense",
+      "name": "第一人稱主觀奔跑",
+      "subtitle": "POV Shot & Running",
+      "visual": "廣角手持視角在暗巷樹柱間劇烈晃動狂奔，中途猛然回頭瞥見追兵再轉回前方。",
+      "purpose": "強迫觀眾直接體驗逃亡者的恐慌與無助。",
+      "tip": "已內建奔跑上下起伏與回頭急搖，可輸出深度圖讓下游 AI 換成森林或夜巷。",
+      "file": "pov-chase.optiset.json",
+      "stats": {
+        "mannequins": 1,
+        "cameras": 1,
+        "frames": 120,
+        "seconds": 5
+      }
+    },
+    {
+      "id": "standing-in-rain",
+      "categoryId": "emotional",
+      "name": "雨中獨行或淋雨崩潰",
+      "subtitle": "Standing in the Rain",
+      "visual": "冷色調廣角遠景下，角色在路燈間緩步獨行後停在原地。",
+      "purpose": "以環境的淒冷空曠放大角色的絕望、失戀或無助。",
+      "tip": "棚內無雨滴粒子，建議輸出打光＋深度畫面，由下游 AI 補上滂沱大雨與濕地反光。",
+      "file": "standing-in-rain.optiset.json",
+      "stats": {
+        "mannequins": 1,
+        "cameras": 1,
+        "frames": 120,
+        "seconds": 5
+      }
+    },
+    {
+      "id": "gods-eye-isolation",
+      "categoryId": "emotional",
+      "name": "俯拍孤立鏡頭",
+      "subtitle": "High-Angle / God's Eye Isolation",
+      "visual": "機位從角色正上方垂直緩緩升空拉遠，人物在空曠平面上愈顯渺小。",
+      "purpose": "強調無力感、被世界遺棄的孤獨或命運的不可抗拒。",
+      "tip": "白棚配單一斜向聚光燈拉出長影，構圖簡潔，極適合當情緒轉場控制素材。",
+      "file": "gods-eye-isolation.optiset.json",
+      "stats": {
+        "mannequins": 1,
+        "cameras": 1,
+        "frames": 96,
+        "seconds": 4
+      }
+    },
+    {
+      "id": "timelapse-montage",
+      "categoryId": "emotional",
+      "name": "時光流逝蒙太奇",
+      "subtitle": "Time-Lapse / Passing Time Montage",
+      "visual": "角色獨坐書桌窗邊，窗外光線依晨、午、黃昏、夜四段色溫與角度接力推移。",
+      "purpose": "壓縮時間，表現長期等待、煎熬、研究或埋首努力的過程。",
+      "tip": "以 4 盞不同方位與色溫的聚光燈接力點亮模擬日夜流轉，建議開啟打光 pass 輸出。",
+      "file": "timelapse-montage.optiset.json",
+      "stats": {
+        "mannequins": 1,
+        "cameras": 1,
+        "frames": 120,
+        "seconds": 5
+      }
+    },
+    {
+      "id": "crane-up-ending",
+      "categoryId": "ending",
+      "name": "拉遠背影結束",
+      "subtitle": "Pull-Back / Crane Up Ending",
+      "visual": "兩人並肩走向遠方暖光，機位同時緩緩拉遠並升空，直到人物融入空間。",
+      "purpose": "象徵旅程告一段落與新篇章開啟，給觀眾留白餘韻。",
+      "tip": "可依劇情刪減為單人背影，輸出骨架＋深度即可套用公路、海邊或城市黃昏場景。",
+      "file": "crane-up-ending.optiset.json",
+      "stats": {
+        "mannequins": 2,
+        "cameras": 1,
+        "frames": 120,
+        "seconds": 5
+      }
+    },
+    {
+      "id": "final-twist-closeup",
+      "categoryId": "ending",
+      "name": "最後一秒特寫反轉",
+      "subtitle": "The Final Twist Close-Up",
+      "visual": "平靜暖光中景突切至 85mm 臉部極特寫，同時光線轉冷並微微逼近。",
+      "purpose": "暗示事情還沒結束，為續集或下一集埋下強烈懸念鉤子。",
+      "tip": "假人無臉部表情，第 60 格已透過切點與冷側光製造氣氛反轉，交由下游 AI 補上冷笑或眼神變化。",
+      "file": "final-twist-closeup.optiset.json",
+      "stats": {
+        "mannequins": 1,
+        "cameras": 2,
+        "frames": 96,
+        "seconds": 4
+      }
+    }
+  ]
+}

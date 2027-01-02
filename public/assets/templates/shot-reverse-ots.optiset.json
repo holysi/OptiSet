@@ -1,0 +1,249 @@
+{
+  "format": "optiset",
+  "version": 2,
+  "set": "gray",
+  "mannequins": [
+    {
+      "id": "m-a",
+      "name": "角色 A",
+      "body": "female",
+      "build": "regular",
+      "height": 1.68,
+      "roleColor": "#e02020",
+      "heading": 90,
+      "moves": [],
+      "presence": null,
+      "position": [
+        -0.85,
+        0,
+        0
+      ],
+      "motions": [
+        {
+          "id": "s-ots-a1",
+          "motionId": "idle-subtle",
+          "start": 0,
+          "offset": 0,
+          "ending": "loop",
+          "blend": 0.3
+        },
+        {
+          "id": "s-ots-a2",
+          "motionId": "idle-talking",
+          "start": 72,
+          "offset": 0,
+          "ending": "loop",
+          "blend": 0.3
+        },
+        {
+          "id": "s-ots-a3",
+          "motionId": "idle-subtle",
+          "start": 108,
+          "offset": 0,
+          "ending": "loop",
+          "blend": 0.3
+        }
+      ]
+    },
+    {
+      "id": "m-b",
+      "name": "角色 B",
+      "body": "male",
+      "build": "regular",
+      "height": 1.76,
+      "roleColor": "#2050e0",
+      "heading": -90,
+      "moves": [],
+      "presence": null,
+      "position": [
+        0.85,
+        0,
+        0
+      ],
+      "motions": [
+        {
+          "id": "s-ots-b1",
+          "motionId": "idle-talking",
+          "start": 0,
+          "offset": 0,
+          "ending": "loop",
+          "blend": 0.3
+        },
+        {
+          "id": "s-ots-b2",
+          "motionId": "idle-subtle",
+          "start": 72,
+          "offset": 0,
+          "ending": "loop",
+          "blend": 0.3
+        },
+        {
+          "id": "s-ots-b3",
+          "motionId": "idle-talking",
+          "start": 108,
+          "offset": 0,
+          "ending": "loop",
+          "blend": 0.3
+        }
+      ]
+    }
+  ],
+  "props": [],
+  "lights": [
+    {
+      "id": "l-key",
+      "name": "主光",
+      "kind": "softbox",
+      "enabled": true,
+      "lumens": 7500,
+      "colorMode": "kelvin",
+      "kelvin": 5600,
+      "rgb": "#ffffff",
+      "position": [
+        0,
+        2.8,
+        2.8
+      ],
+      "target": [
+        0,
+        1.35,
+        0
+      ],
+      "aimAt": null,
+      "beamAngle": 45,
+      "softness": 0.4,
+      "width": 1.8,
+      "height": 1.2,
+      "presence": null
+    },
+    {
+      "id": "l-rim",
+      "name": "雙人輪廓光",
+      "kind": "spot",
+      "enabled": true,
+      "lumens": 5500,
+      "colorMode": "kelvin",
+      "kelvin": 4400,
+      "rgb": "#ffffff",
+      "position": [
+        0,
+        3,
+        -2.5
+      ],
+      "target": [
+        0,
+        1.4,
+        0
+      ],
+      "aimAt": null,
+      "beamAngle": 58,
+      "softness": 0.4,
+      "width": 1.2,
+      "height": 1.2,
+      "presence": null
+    },
+    {
+      "id": "l-amb",
+      "name": "環境補光",
+      "kind": "ambient",
+      "enabled": true,
+      "lumens": 650,
+      "colorMode": "kelvin",
+      "kelvin": 5600,
+      "rgb": "#ffffff",
+      "position": [
+        -2,
+        2.6,
+        2.4
+      ],
+      "target": [
+        0,
+        1.2,
+        0
+      ],
+      "aimAt": null,
+      "beamAngle": 45,
+      "softness": 0.4,
+      "width": 1.2,
+      "height": 1.2,
+      "presence": null
+    }
+  ],
+  "cameras": [
+    {
+      "id": "c-two",
+      "name": "雙人中景",
+      "position": [
+        0,
+        1.38,
+        3.3
+      ],
+      "target": [
+        0,
+        1.35,
+        0
+      ],
+      "focal": 40,
+      "keys": [],
+      "track": null
+    },
+    {
+      "id": "c-ots-b",
+      "name": "A 過肩拍 B",
+      "position": [
+        -1.52,
+        1.48,
+        0.72
+      ],
+      "target": [
+        0.85,
+        1.5,
+        0
+      ],
+      "focal": 65,
+      "keys": [],
+      "track": null
+    },
+    {
+      "id": "c-ots-a",
+      "name": "B 過肩拍 A",
+      "position": [
+        1.52,
+        1.48,
+        0.72
+      ],
+      "target": [
+        -0.85,
+        1.46,
+        0
+      ],
+      "focal": 65,
+      "keys": [],
+      "track": null
+    }
+  ],
+  "shot": {
+    "name": "正反打與過肩鏡頭",
+    "frames": 144,
+    "orientation": "landscape",
+    "opening": "c-two",
+    "cuts": [
+      {
+        "id": "cut-ots1",
+        "frame": 36,
+        "cameraId": "c-ots-b"
+      },
+      {
+        "id": "cut-ots2",
+        "frame": 72,
+        "cameraId": "c-ots-a"
+      },
+      {
+        "id": "cut-ots3",
+        "frame": 108,
+        "cameraId": "c-ots-b"
+      }
+    ]
+  },
+  "importedMotions": []
+}

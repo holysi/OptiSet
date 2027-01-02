@@ -1,0 +1,324 @@
+{
+  "format": "optiset",
+  "version": 2,
+  "set": "gray",
+  "mannequins": [],
+  "props": [
+    {
+      "id": "p-b1",
+      "name": "主大樓",
+      "kind": "box",
+      "position": [
+        0,
+        4.5,
+        -6.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        3,
+        9,
+        2.6
+      ],
+      "color": "#7b8089",
+      "moves": [],
+      "holds": [],
+      "presence": null
+    },
+    {
+      "id": "p-b2",
+      "name": "左側大樓",
+      "kind": "box",
+      "position": [
+        -4.2,
+        3.2,
+        -7.2
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        2.4,
+        6.4,
+        2.4
+      ],
+      "color": "#696e77",
+      "moves": [],
+      "holds": [],
+      "presence": null
+    },
+    {
+      "id": "p-b3",
+      "name": "右側大樓",
+      "kind": "box",
+      "position": [
+        4,
+        3.8,
+        -6.8
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        2.6,
+        7.6,
+        2.2
+      ],
+      "color": "#6d727c",
+      "moves": [],
+      "holds": [],
+      "presence": null
+    },
+    {
+      "id": "p-b4",
+      "name": "遠景高塔",
+      "kind": "box",
+      "position": [
+        -1.8,
+        5.5,
+        -10.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        2.2,
+        11,
+        2.2
+      ],
+      "color": "#5c616b",
+      "moves": [],
+      "holds": [],
+      "presence": null
+    },
+    {
+      "id": "p-b5",
+      "name": "右側遠樓",
+      "kind": "box",
+      "position": [
+        6.8,
+        2.6,
+        -9
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        2.8,
+        5.2,
+        2.5
+      ],
+      "color": "#60656f",
+      "moves": [],
+      "holds": [],
+      "presence": null
+    },
+    {
+      "id": "p-b6",
+      "name": "前景低樓",
+      "kind": "box",
+      "position": [
+        -5.5,
+        1.5,
+        -3.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        2.2,
+        3,
+        2
+      ],
+      "color": "#838890",
+      "moves": [],
+      "holds": [],
+      "presence": null
+    },
+    {
+      "id": "p-road",
+      "name": "街道基底",
+      "kind": "box",
+      "position": [
+        0,
+        0.04,
+        -3
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        16,
+        0.08,
+        12
+      ],
+      "color": "#4c5057",
+      "moves": [],
+      "holds": [],
+      "presence": null
+    }
+  ],
+  "lights": [
+    {
+      "id": "l-day",
+      "name": "白晝日光",
+      "kind": "spot",
+      "enabled": true,
+      "lumens": 16000,
+      "colorMode": "kelvin",
+      "kelvin": 5800,
+      "rgb": "#ffffff",
+      "position": [
+        -8,
+        11,
+        5
+      ],
+      "target": [
+        0,
+        3.5,
+        -6.5
+      ],
+      "aimAt": null,
+      "beamAngle": 70,
+      "softness": 0.4,
+      "width": 1.2,
+      "height": 1.2,
+      "presence": [
+        {
+          "start": 0,
+          "end": 72
+        }
+      ]
+    },
+    {
+      "id": "l-dusk",
+      "name": "黃昏斜陽",
+      "kind": "spot",
+      "enabled": true,
+      "lumens": 14000,
+      "colorMode": "kelvin",
+      "kelvin": 2900,
+      "rgb": "#ffffff",
+      "position": [
+        10,
+        4.2,
+        -1
+      ],
+      "target": [
+        0,
+        3.5,
+        -6.5
+      ],
+      "aimAt": null,
+      "beamAngle": 68,
+      "softness": 0.4,
+      "width": 1.2,
+      "height": 1.2,
+      "presence": [
+        {
+          "start": 48,
+          "end": 120
+        }
+      ]
+    },
+    {
+      "id": "l-amb",
+      "name": "天光補光",
+      "kind": "ambient",
+      "enabled": true,
+      "lumens": 450,
+      "colorMode": "kelvin",
+      "kelvin": 7200,
+      "rgb": "#ffffff",
+      "position": [
+        -2,
+        2.6,
+        2.4
+      ],
+      "target": [
+        0,
+        1.2,
+        0
+      ],
+      "aimAt": null,
+      "beamAngle": 45,
+      "softness": 0.4,
+      "width": 1.2,
+      "height": 1.2,
+      "presence": null
+    }
+  ],
+  "cameras": [
+    {
+      "id": "c-a",
+      "name": "機位 A",
+      "position": [
+        -4.6,
+        2.4,
+        8.8
+      ],
+      "target": [
+        0,
+        3.4,
+        -6.5
+      ],
+      "focal": 24,
+      "keys": [
+        {
+          "id": "k-1",
+          "frame": 0,
+          "position": [
+            -4.6,
+            2.4,
+            8.8
+          ],
+          "target": [
+            -0.4,
+            3.2,
+            -6.5
+          ],
+          "focal": 24
+        },
+        {
+          "id": "k-2",
+          "frame": 119,
+          "position": [
+            3.8,
+            4.8,
+            7.6
+          ],
+          "target": [
+            0.4,
+            3.8,
+            -6.5
+          ],
+          "focal": 26
+        }
+      ],
+      "track": null
+    }
+  ],
+  "shot": {
+    "name": "空鏡建立鏡頭",
+    "frames": 120,
+    "orientation": "landscape",
+    "opening": "c-a",
+    "cuts": []
+  },
+  "importedMotions": []
+}

@@ -1,0 +1,381 @@
+{
+  "format": "optiset",
+  "version": 2,
+  "set": "black",
+  "mannequins": [
+    {
+      "id": "m-l",
+      "name": "左側角色",
+      "body": "male",
+      "build": "regular",
+      "height": 1.76,
+      "roleColor": "#e02020",
+      "heading": 90,
+      "moves": [],
+      "presence": null,
+      "position": [
+        -0.92,
+        0,
+        0
+      ],
+      "motions": [
+        {
+          "id": "s-tc-l",
+          "motionId": "sitting-idle",
+          "start": 0,
+          "offset": 0,
+          "ending": "loop",
+          "blend": 0.3
+        }
+      ]
+    },
+    {
+      "id": "m-r",
+      "name": "右側角色",
+      "body": "female",
+      "build": "regular",
+      "height": 1.68,
+      "roleColor": "#2050e0",
+      "heading": -90,
+      "moves": [],
+      "presence": null,
+      "position": [
+        0.92,
+        0,
+        0
+      ],
+      "motions": [
+        {
+          "id": "s-tc-r",
+          "motionId": "sitting-idle",
+          "start": 0,
+          "offset": 0,
+          "ending": "loop",
+          "blend": 0.3
+        }
+      ]
+    }
+  ],
+  "props": [
+    {
+      "id": "p-tbl",
+      "name": "對峙長桌",
+      "kind": "box",
+      "position": [
+        0,
+        0.37,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        1.1,
+        0.74,
+        0.9
+      ],
+      "color": "#6b655e",
+      "moves": [],
+      "holds": [],
+      "presence": null
+    },
+    {
+      "id": "p-ch1",
+      "name": "左椅",
+      "kind": "box",
+      "position": [
+        -1.05,
+        0.23,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.46,
+        0.46,
+        0.46
+      ],
+      "color": "#46433f",
+      "moves": [],
+      "holds": [],
+      "presence": null
+    },
+    {
+      "id": "p-ch2",
+      "name": "右椅",
+      "kind": "box",
+      "position": [
+        1.05,
+        0.23,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.46,
+        0.46,
+        0.46
+      ],
+      "color": "#46433f",
+      "moves": [],
+      "holds": [],
+      "presence": null
+    },
+    {
+      "id": "p-cup",
+      "name": "桌面水杯",
+      "kind": "cylinder",
+      "position": [
+        0.22,
+        0.8,
+        0.12
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.08,
+        0.12,
+        0.08
+      ],
+      "color": "#b5b8be",
+      "moves": [],
+      "holds": [],
+      "presence": null
+    }
+  ],
+  "lights": [
+    {
+      "id": "l-top",
+      "name": "審訊頂燈",
+      "kind": "spot",
+      "enabled": true,
+      "lumens": 9500,
+      "colorMode": "kelvin",
+      "kelvin": 4400,
+      "rgb": "#ffffff",
+      "position": [
+        0,
+        2.7,
+        0
+      ],
+      "target": [
+        0,
+        0.8,
+        0
+      ],
+      "aimAt": null,
+      "beamAngle": 46,
+      "softness": 0.35,
+      "width": 1.2,
+      "height": 1.2,
+      "presence": null
+    },
+    {
+      "id": "l-amb",
+      "name": "低環境光",
+      "kind": "ambient",
+      "enabled": true,
+      "lumens": 260,
+      "colorMode": "kelvin",
+      "kelvin": 6800,
+      "rgb": "#ffffff",
+      "position": [
+        -2,
+        2.6,
+        2.4
+      ],
+      "target": [
+        0,
+        1.2,
+        0
+      ],
+      "aimAt": null,
+      "beamAngle": 45,
+      "softness": 0.4,
+      "width": 1.2,
+      "height": 1.2,
+      "presence": null
+    }
+  ],
+  "cameras": [
+    {
+      "id": "c-two",
+      "name": "雙人中景推進",
+      "position": [
+        0,
+        1.18,
+        3.15
+      ],
+      "target": [
+        0,
+        1.05,
+        0
+      ],
+      "focal": 45,
+      "keys": [
+        {
+          "id": "k-tc1",
+          "frame": 0,
+          "position": [
+            0,
+            1.18,
+            3.15
+          ],
+          "target": [
+            0,
+            1.05,
+            0
+          ],
+          "focal": 45
+        },
+        {
+          "id": "k-tc2",
+          "frame": 48,
+          "position": [
+            0,
+            1.15,
+            2.35
+          ],
+          "target": [
+            0,
+            1.08,
+            0
+          ],
+          "focal": 50
+        }
+      ],
+      "track": null
+    },
+    {
+      "id": "c-cu-l",
+      "name": "左側特寫",
+      "position": [
+        0.48,
+        1.18,
+        0.56
+      ],
+      "target": [
+        -0.92,
+        1.18,
+        0
+      ],
+      "focal": 72,
+      "keys": [
+        {
+          "id": "k-tc3",
+          "frame": 48,
+          "position": [
+            0.48,
+            1.18,
+            0.56
+          ],
+          "target": [
+            -0.92,
+            1.18,
+            0
+          ],
+          "focal": 72
+        },
+        {
+          "id": "k-tc4",
+          "frame": 143,
+          "position": [
+            0.18,
+            1.18,
+            0.44
+          ],
+          "target": [
+            -0.92,
+            1.2,
+            0
+          ],
+          "focal": 82
+        }
+      ],
+      "track": null
+    },
+    {
+      "id": "c-cu-r",
+      "name": "右側特寫",
+      "position": [
+        -0.48,
+        1.18,
+        0.56
+      ],
+      "target": [
+        0.92,
+        1.14,
+        0
+      ],
+      "focal": 72,
+      "keys": [
+        {
+          "id": "k-tc5",
+          "frame": 84,
+          "position": [
+            -0.48,
+            1.18,
+            0.56
+          ],
+          "target": [
+            0.92,
+            1.14,
+            0
+          ],
+          "focal": 72
+        },
+        {
+          "id": "k-tc6",
+          "frame": 120,
+          "position": [
+            -0.22,
+            1.18,
+            0.46
+          ],
+          "target": [
+            0.92,
+            1.16,
+            0
+          ],
+          "focal": 80
+        }
+      ],
+      "track": null
+    }
+  ],
+  "shot": {
+    "name": "桌面／餐桌對峙",
+    "frames": 144,
+    "orientation": "landscape",
+    "opening": "c-two",
+    "cuts": [
+      {
+        "id": "cut-tc1",
+        "frame": 48,
+        "cameraId": "c-cu-l"
+      },
+      {
+        "id": "cut-tc2",
+        "frame": 84,
+        "cameraId": "c-cu-r"
+      },
+      {
+        "id": "cut-tc3",
+        "frame": 120,
+        "cameraId": "c-cu-l"
+      }
+    ]
+  },
+  "importedMotions": []
+}

@@ -193,7 +193,7 @@ export function Dialog(p: { title: string; onClose(): void; children: ReactNode;
         e.preventDefault();
         p.onClose();
       }}
-      className={`m-auto max-h-[88vh] ${p.wide ? 'w-[42rem]' : 'w-[32rem]'} overflow-y-auto rounded-lg border border-ink-700 bg-ink-900 p-5 text-ink-100 backdrop:bg-black/60`}
+      className={`m-auto max-h-[88vh] max-w-[calc(100vw-2rem)] ${p.wide ? 'w-[46rem]' : 'w-[32rem]'} overflow-y-auto rounded-lg border border-ink-700 bg-ink-900 p-5 text-ink-100 backdrop:bg-black/60`}
     >
       <h2 className="mb-4 text-base font-medium">{p.title}</h2>
       {p.children}

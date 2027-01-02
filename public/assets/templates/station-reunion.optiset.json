@@ -1,0 +1,458 @@
+{
+  "format": "optiset",
+  "version": 2,
+  "set": "gray",
+  "mannequins": [
+    {
+      "id": "m-a",
+      "name": "主角 A",
+      "body": "female",
+      "build": "regular",
+      "height": 1.68,
+      "roleColor": "#e02020",
+      "heading": 180,
+      "moves": [
+        {
+          "id": "mv-a",
+          "start": 0,
+          "end": 76,
+          "to": [
+            0,
+            0,
+            0.55
+          ],
+          "via": [],
+          "facing": "follow"
+        }
+      ],
+      "presence": null,
+      "position": [
+        0,
+        0,
+        5.2
+      ],
+      "motions": [
+        {
+          "id": "s-a1",
+          "motionId": "run-female",
+          "start": 0,
+          "offset": 0,
+          "ending": "loop",
+          "blend": 0.3
+        },
+        {
+          "id": "s-a2",
+          "motionId": "idle-a",
+          "start": 76,
+          "offset": 0,
+          "ending": "loop",
+          "blend": 0.3
+        }
+      ]
+    },
+    {
+      "id": "m-b",
+      "name": "主角 B",
+      "body": "male",
+      "build": "regular",
+      "height": 1.76,
+      "roleColor": "#2050e0",
+      "heading": 0,
+      "moves": [
+        {
+          "id": "mv-b",
+          "start": 0,
+          "end": 76,
+          "to": [
+            0,
+            0,
+            -0.55
+          ],
+          "via": [],
+          "facing": "follow"
+        }
+      ],
+      "presence": null,
+      "position": [
+        0,
+        0,
+        -4.4
+      ],
+      "motions": [
+        {
+          "id": "s-b1",
+          "motionId": "walk-happy",
+          "start": 0,
+          "offset": 0,
+          "ending": "loop",
+          "blend": 0.3
+        },
+        {
+          "id": "s-b2",
+          "motionId": "idle-a",
+          "start": 76,
+          "offset": 0,
+          "ending": "loop",
+          "blend": 0.3
+        }
+      ]
+    },
+    {
+      "id": "m-p1",
+      "name": "路人 1",
+      "body": "male",
+      "build": "regular",
+      "height": 1.72,
+      "roleColor": "#f0c020",
+      "heading": 90,
+      "moves": [
+        {
+          "id": "mv-p1",
+          "start": 0,
+          "end": 120,
+          "to": [
+            4,
+            0,
+            1.4
+          ],
+          "via": [],
+          "facing": "follow"
+        }
+      ],
+      "presence": null,
+      "position": [
+        -3.2,
+        0,
+        1.4
+      ],
+      "motions": [
+        {
+          "id": "s-p1",
+          "motionId": "walk-relaxed",
+          "start": 0,
+          "offset": 0,
+          "ending": "loop",
+          "blend": 0.3
+        }
+      ]
+    },
+    {
+      "id": "m-p2",
+      "name": "路人 2",
+      "body": "female",
+      "build": "regular",
+      "height": 1.65,
+      "roleColor": "#c020c0",
+      "heading": -90,
+      "moves": [
+        {
+          "id": "mv-p2",
+          "start": 0,
+          "end": 120,
+          "to": [
+            -3.8,
+            0,
+            -1.6
+          ],
+          "via": [],
+          "facing": "follow"
+        }
+      ],
+      "presence": null,
+      "position": [
+        3.4,
+        0,
+        -1.6
+      ],
+      "motions": [
+        {
+          "id": "s-p2",
+          "motionId": "walk-female",
+          "start": 0,
+          "offset": 0,
+          "ending": "loop",
+          "blend": 0.3
+        }
+      ]
+    }
+  ],
+  "props": [
+    {
+      "id": "p-lug",
+      "name": "行李箱",
+      "kind": "box",
+      "position": [
+        0.55,
+        0.3,
+        5.1
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.36,
+        0.6,
+        0.24
+      ],
+      "color": "#5a6270",
+      "moves": [
+        {
+          "id": "mv-lug",
+          "start": 0,
+          "end": 76,
+          "to": [
+            0.55,
+            0.3,
+            0.65
+          ],
+          "via": [],
+          "facing": "fixed"
+        }
+      ],
+      "holds": [],
+      "presence": null
+    },
+    {
+      "id": "p-col1",
+      "name": "大廳立柱左",
+      "kind": "cylinder",
+      "position": [
+        -3.6,
+        2.5,
+        -2.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.65,
+        5,
+        0.65
+      ],
+      "color": "#9a9892",
+      "moves": [],
+      "holds": [],
+      "presence": null
+    },
+    {
+      "id": "p-col2",
+      "name": "大廳立柱右",
+      "kind": "cylinder",
+      "position": [
+        3.6,
+        2.5,
+        -2.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.65,
+        5,
+        0.65
+      ],
+      "color": "#9a9892",
+      "moves": [],
+      "holds": [],
+      "presence": null
+    }
+  ],
+  "lights": [
+    {
+      "id": "l-key",
+      "name": "大廳天窗光",
+      "kind": "softbox",
+      "enabled": true,
+      "lumens": 10000,
+      "colorMode": "kelvin",
+      "kelvin": 5600,
+      "rgb": "#ffffff",
+      "position": [
+        0,
+        5.2,
+        2
+      ],
+      "target": [
+        0,
+        1,
+        0
+      ],
+      "aimAt": null,
+      "beamAngle": 45,
+      "softness": 0.4,
+      "width": 3,
+      "height": 2,
+      "presence": null
+    },
+    {
+      "id": "l-rim",
+      "name": "背光",
+      "kind": "spot",
+      "enabled": true,
+      "lumens": 7000,
+      "colorMode": "kelvin",
+      "kelvin": 4500,
+      "rgb": "#ffffff",
+      "position": [
+        0,
+        3.6,
+        -6
+      ],
+      "target": [
+        0,
+        1.2,
+        0
+      ],
+      "aimAt": null,
+      "beamAngle": 60,
+      "softness": 0.4,
+      "width": 1.2,
+      "height": 1.2,
+      "presence": null
+    },
+    {
+      "id": "l-amb",
+      "name": "環境補光",
+      "kind": "ambient",
+      "enabled": true,
+      "lumens": 750,
+      "colorMode": "kelvin",
+      "kelvin": 5600,
+      "rgb": "#ffffff",
+      "position": [
+        -2,
+        2.6,
+        2.4
+      ],
+      "target": [
+        0,
+        1.2,
+        0
+      ],
+      "aimAt": null,
+      "beamAngle": 45,
+      "softness": 0.4,
+      "width": 1.2,
+      "height": 1.2,
+      "presence": null
+    }
+  ],
+  "cameras": [
+    {
+      "id": "c-low",
+      "name": "低角跟拍",
+      "position": [
+        0.95,
+        0.55,
+        6.4
+      ],
+      "target": [
+        0.1,
+        0.7,
+        3
+      ],
+      "focal": 35,
+      "keys": [
+        {
+          "id": "k-st1",
+          "frame": 0,
+          "position": [
+            0.95,
+            0.55,
+            6.4
+          ],
+          "target": [
+            0.1,
+            0.75,
+            4.2
+          ],
+          "focal": 35
+        },
+        {
+          "id": "k-st2",
+          "frame": 48,
+          "position": [
+            1.1,
+            0.85,
+            3.2
+          ],
+          "target": [
+            0,
+            1.05,
+            1.2
+          ],
+          "focal": 35
+        }
+      ],
+      "track": null
+    },
+    {
+      "id": "c-wide",
+      "name": "大廳廣角",
+      "position": [
+        4.8,
+        2.2,
+        4.2
+      ],
+      "target": [
+        0,
+        1.15,
+        0
+      ],
+      "focal": 24,
+      "keys": [
+        {
+          "id": "k-st3",
+          "frame": 48,
+          "position": [
+            4.8,
+            2.2,
+            4.2
+          ],
+          "target": [
+            0,
+            1.15,
+            0
+          ],
+          "focal": 24
+        },
+        {
+          "id": "k-st4",
+          "frame": 119,
+          "position": [
+            3.6,
+            1.75,
+            3
+          ],
+          "target": [
+            0,
+            1.2,
+            0
+          ],
+          "focal": 28
+        }
+      ],
+      "track": null
+    }
+  ],
+  "shot": {
+    "name": "機場／車站離別或重逢",
+    "frames": 120,
+    "orientation": "landscape",
+    "opening": "c-low",
+    "cuts": [
+      {
+        "id": "cut-st1",
+        "frame": 48,
+        "cameraId": "c-wide"
+      }
+    ]
+  },
+  "importedMotions": []
+}

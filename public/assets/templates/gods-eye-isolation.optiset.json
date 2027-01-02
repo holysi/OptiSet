@@ -1,0 +1,171 @@
+{
+  "format": "optiset",
+  "version": 2,
+  "set": "white",
+  "mannequins": [
+    {
+      "id": "m-iso",
+      "name": "孤立主角",
+      "body": "female",
+      "build": "regular",
+      "height": 1.68,
+      "roleColor": "#e02020",
+      "heading": 0,
+      "moves": [],
+      "presence": null,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "motions": [
+        {
+          "id": "s-iso",
+          "motionId": "idle-subtle",
+          "start": 0,
+          "offset": 0,
+          "ending": "loop",
+          "blend": 0.3
+        }
+      ]
+    }
+  ],
+  "props": [
+    {
+      "id": "p-pad",
+      "name": "地面界框",
+      "kind": "box",
+      "position": [
+        0,
+        0.03,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        2.2,
+        0.06,
+        1.5
+      ],
+      "color": "#d5d2cc",
+      "moves": [],
+      "holds": [],
+      "presence": null
+    }
+  ],
+  "lights": [
+    {
+      "id": "l-sun",
+      "name": "長影斜光",
+      "kind": "spot",
+      "enabled": true,
+      "lumens": 9500,
+      "colorMode": "kelvin",
+      "kelvin": 5400,
+      "rgb": "#ffffff",
+      "position": [
+        -4.5,
+        4,
+        2.2
+      ],
+      "target": [
+        0,
+        0.5,
+        0
+      ],
+      "aimAt": null,
+      "beamAngle": 48,
+      "softness": 0.25,
+      "width": 1.2,
+      "height": 1.2,
+      "presence": null
+    },
+    {
+      "id": "l-amb",
+      "name": "柔和補光",
+      "kind": "ambient",
+      "enabled": true,
+      "lumens": 550,
+      "colorMode": "kelvin",
+      "kelvin": 5600,
+      "rgb": "#ffffff",
+      "position": [
+        -2,
+        2.6,
+        2.4
+      ],
+      "target": [
+        0,
+        1.2,
+        0
+      ],
+      "aimAt": null,
+      "beamAngle": 45,
+      "softness": 0.4,
+      "width": 1.2,
+      "height": 1.2,
+      "presence": null
+    }
+  ],
+  "cameras": [
+    {
+      "id": "c-god",
+      "name": "上帝視角升空",
+      "position": [
+        0,
+        4.2,
+        0.16
+      ],
+      "target": [
+        0,
+        0.5,
+        0
+      ],
+      "focal": 28,
+      "keys": [
+        {
+          "id": "k-ge1",
+          "frame": 0,
+          "position": [
+            0,
+            4.2,
+            0.16
+          ],
+          "target": [
+            0,
+            0.5,
+            0
+          ],
+          "focal": 28
+        },
+        {
+          "id": "k-ge2",
+          "frame": 95,
+          "position": [
+            0,
+            8.8,
+            0.26
+          ],
+          "target": [
+            0,
+            0.3,
+            0
+          ],
+          "focal": 26
+        }
+      ],
+      "track": null
+    }
+  ],
+  "shot": {
+    "name": "俯拍孤立鏡頭",
+    "frames": 96,
+    "orientation": "landscape",
+    "opening": "c-god",
+    "cuts": []
+  },
+  "importedMotions": []
+}

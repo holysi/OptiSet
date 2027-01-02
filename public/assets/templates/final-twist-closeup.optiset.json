@@ -1,0 +1,205 @@
+{
+  "format": "optiset",
+  "version": 2,
+  "set": "black",
+  "mannequins": [
+    {
+      "id": "m-tw",
+      "name": "反轉角色",
+      "body": "male",
+      "build": "regular",
+      "height": 1.76,
+      "roleColor": "#e02020",
+      "heading": 0,
+      "moves": [],
+      "presence": null,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "motions": [
+        {
+          "id": "s-tw",
+          "motionId": "idle-subtle",
+          "start": 0,
+          "offset": 0,
+          "ending": "loop",
+          "blend": 0.3
+        }
+      ]
+    }
+  ],
+  "props": [],
+  "lights": [
+    {
+      "id": "l-warm",
+      "name": "暖色落幕光",
+      "kind": "softbox",
+      "enabled": true,
+      "lumens": 6500,
+      "colorMode": "kelvin",
+      "kelvin": 4000,
+      "rgb": "#ffffff",
+      "position": [
+        -1.8,
+        2.2,
+        2.2
+      ],
+      "target": [
+        0,
+        1.4,
+        0
+      ],
+      "aimAt": null,
+      "beamAngle": 45,
+      "softness": 0.4,
+      "width": 1.2,
+      "height": 1.2,
+      "presence": [
+        {
+          "start": 0,
+          "end": 60
+        }
+      ]
+    },
+    {
+      "id": "l-cold",
+      "name": "反轉冷側光",
+      "kind": "spot",
+      "enabled": true,
+      "lumens": 8500,
+      "colorMode": "kelvin",
+      "kelvin": 8600,
+      "rgb": "#ffffff",
+      "position": [
+        1.4,
+        0.75,
+        1.3
+      ],
+      "target": [
+        0,
+        1.56,
+        0
+      ],
+      "aimAt": null,
+      "beamAngle": 36,
+      "softness": 0.4,
+      "width": 1.2,
+      "height": 1.2,
+      "presence": [
+        {
+          "start": 60,
+          "end": 96
+        }
+      ]
+    },
+    {
+      "id": "l-amb",
+      "name": "低環境光",
+      "kind": "ambient",
+      "enabled": true,
+      "lumens": 240,
+      "colorMode": "kelvin",
+      "kelvin": 5600,
+      "rgb": "#ffffff",
+      "position": [
+        -2,
+        2.6,
+        2.4
+      ],
+      "target": [
+        0,
+        1.2,
+        0
+      ],
+      "aimAt": null,
+      "beamAngle": 45,
+      "softness": 0.4,
+      "width": 1.2,
+      "height": 1.2,
+      "presence": null
+    }
+  ],
+  "cameras": [
+    {
+      "id": "c-med",
+      "name": "平靜中景",
+      "position": [
+        0,
+        1.46,
+        3.2
+      ],
+      "target": [
+        0,
+        1.38,
+        0
+      ],
+      "focal": 45,
+      "keys": [],
+      "track": null
+    },
+    {
+      "id": "c-cu",
+      "name": "反轉極特寫",
+      "position": [
+        0,
+        1.58,
+        1.18
+      ],
+      "target": [
+        0,
+        1.58,
+        0
+      ],
+      "focal": 85,
+      "keys": [
+        {
+          "id": "k-tw1",
+          "frame": 60,
+          "position": [
+            0,
+            1.58,
+            1.18
+          ],
+          "target": [
+            0,
+            1.58,
+            0
+          ],
+          "focal": 85
+        },
+        {
+          "id": "k-tw2",
+          "frame": 95,
+          "position": [
+            0,
+            1.59,
+            0.96
+          ],
+          "target": [
+            0,
+            1.59,
+            0
+          ],
+          "focal": 88
+        }
+      ],
+      "track": null
+    }
+  ],
+  "shot": {
+    "name": "最後一秒特寫反轉",
+    "frames": 96,
+    "orientation": "landscape",
+    "opening": "c-med",
+    "cuts": [
+      {
+        "id": "cut-tw1",
+        "frame": 60,
+        "cameraId": "c-cu"
+      }
+    ]
+  },
+  "importedMotions": []
+}

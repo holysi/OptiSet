@@ -1,0 +1,240 @@
+{
+  "format": "optiset",
+  "version": 2,
+  "set": "black",
+  "mannequins": [
+    {
+      "id": "m-ent",
+      "name": "登場角色",
+      "body": "male",
+      "build": "broad",
+      "height": 1.8,
+      "roleColor": "#e02020",
+      "heading": 0,
+      "moves": [
+        {
+          "id": "mv-ent",
+          "start": 0,
+          "end": 72,
+          "to": [
+            0,
+            0,
+            0.2
+          ],
+          "via": [],
+          "facing": "follow"
+        }
+      ],
+      "presence": null,
+      "position": [
+        0,
+        0,
+        -3.2
+      ],
+      "motions": [
+        {
+          "id": "s-ent1",
+          "motionId": "walk",
+          "start": 0,
+          "offset": 0,
+          "ending": "loop",
+          "blend": 0.3
+        },
+        {
+          "id": "s-ent2",
+          "motionId": "idle-subtle",
+          "start": 72,
+          "offset": 0,
+          "ending": "loop",
+          "blend": 0.3
+        }
+      ]
+    }
+  ],
+  "props": [
+    {
+      "id": "p-wl",
+      "name": "左牆",
+      "kind": "box",
+      "position": [
+        -2.25,
+        1.8,
+        -1.6
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        3,
+        3.6,
+        0.35
+      ],
+      "color": "#2b2d33",
+      "moves": [],
+      "holds": [],
+      "presence": null
+    },
+    {
+      "id": "p-wr",
+      "name": "右牆",
+      "kind": "box",
+      "position": [
+        2.25,
+        1.8,
+        -1.6
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        3,
+        3.6,
+        0.35
+      ],
+      "color": "#2b2d33",
+      "moves": [],
+      "holds": [],
+      "presence": null
+    },
+    {
+      "id": "p-wt",
+      "name": "門楣",
+      "kind": "box",
+      "position": [
+        0,
+        3,
+        -1.6
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        1.5,
+        1.2,
+        0.35
+      ],
+      "color": "#2b2d33",
+      "moves": [],
+      "holds": [],
+      "presence": null
+    }
+  ],
+  "lights": [
+    {
+      "id": "l-back",
+      "name": "強逆光",
+      "kind": "spot",
+      "enabled": true,
+      "lumens": 15000,
+      "colorMode": "kelvin",
+      "kelvin": 5400,
+      "rgb": "#ffffff",
+      "position": [
+        0,
+        1.85,
+        -5.4
+      ],
+      "target": [
+        0,
+        1.15,
+        0.4
+      ],
+      "aimAt": null,
+      "beamAngle": 52,
+      "softness": 0.6,
+      "width": 1.2,
+      "height": 1.2,
+      "presence": null
+    },
+    {
+      "id": "l-amb",
+      "name": "極低環境光",
+      "kind": "ambient",
+      "enabled": true,
+      "lumens": 180,
+      "colorMode": "kelvin",
+      "kelvin": 6500,
+      "rgb": "#ffffff",
+      "position": [
+        -2,
+        2.6,
+        2.4
+      ],
+      "target": [
+        0,
+        1.2,
+        0
+      ],
+      "aimAt": null,
+      "beamAngle": 45,
+      "softness": 0.4,
+      "width": 1.2,
+      "height": 1.2,
+      "presence": null
+    }
+  ],
+  "cameras": [
+    {
+      "id": "c-a",
+      "name": "低角仰拍",
+      "position": [
+        0,
+        0.82,
+        3.5
+      ],
+      "target": [
+        0,
+        1.15,
+        -0.8
+      ],
+      "focal": 35,
+      "keys": [
+        {
+          "id": "k-bs1",
+          "frame": 0,
+          "position": [
+            0,
+            0.82,
+            3.5
+          ],
+          "target": [
+            0,
+            1.15,
+            -1.2
+          ],
+          "focal": 35
+        },
+        {
+          "id": "k-bs2",
+          "frame": 95,
+          "position": [
+            0,
+            0.92,
+            2.75
+          ],
+          "target": [
+            0,
+            1.22,
+            0.1
+          ],
+          "focal": 38
+        }
+      ],
+      "track": null
+    }
+  ],
+  "shot": {
+    "name": "逆光剪影登場",
+    "frames": 96,
+    "orientation": "landscape",
+    "opening": "c-a",
+    "cuts": []
+  },
+  "importedMotions": []
+}

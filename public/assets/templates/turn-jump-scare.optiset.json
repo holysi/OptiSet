@@ -1,0 +1,271 @@
+{
+  "format": "optiset",
+  "version": 2,
+  "set": "black",
+  "mannequins": [
+    {
+      "id": "m-vic",
+      "name": "主角",
+      "body": "female",
+      "build": "regular",
+      "height": 1.68,
+      "roleColor": "#e02020",
+      "heading": 0,
+      "moves": [
+        {
+          "id": "mv-js1",
+          "start": 16,
+          "end": 36,
+          "to": [
+            0,
+            0,
+            -0.35
+          ],
+          "via": [],
+          "facing": "follow"
+        },
+        {
+          "id": "mv-js2",
+          "start": 56,
+          "end": 72,
+          "to": [
+            0,
+            0,
+            0
+          ],
+          "via": [],
+          "facing": "follow"
+        }
+      ],
+      "presence": null,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "motions": [
+        {
+          "id": "s-js-v",
+          "motionId": "idle-subtle",
+          "start": 0,
+          "offset": 0,
+          "ending": "loop",
+          "blend": 0.3
+        }
+      ]
+    },
+    {
+      "id": "m-thr",
+      "name": "突襲威脅者",
+      "body": "male",
+      "build": "broad",
+      "height": 1.84,
+      "roleColor": "#2050e0",
+      "heading": 180,
+      "moves": [],
+      "presence": [
+        {
+          "start": 72,
+          "end": 96
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0.82
+      ],
+      "motions": [
+        {
+          "id": "s-js-t",
+          "motionId": "idle-foldarms",
+          "start": 0,
+          "offset": 0,
+          "ending": "loop",
+          "blend": 0.3
+        }
+      ]
+    }
+  ],
+  "props": [],
+  "lights": [
+    {
+      "id": "l-dim",
+      "name": "走廊微光",
+      "kind": "spot",
+      "enabled": true,
+      "lumens": 3200,
+      "colorMode": "kelvin",
+      "kelvin": 6800,
+      "rgb": "#ffffff",
+      "position": [
+        -1.4,
+        2.8,
+        -1.8
+      ],
+      "target": [
+        0,
+        1.3,
+        0
+      ],
+      "aimAt": null,
+      "beamAngle": 45,
+      "softness": 0.4,
+      "width": 1.2,
+      "height": 1.2,
+      "presence": null
+    },
+    {
+      "id": "l-flash",
+      "name": "驚嚇閃光",
+      "kind": "spot",
+      "enabled": true,
+      "lumens": 12000,
+      "colorMode": "kelvin",
+      "kelvin": 8200,
+      "rgb": "#ffffff",
+      "position": [
+        -0.4,
+        1.2,
+        -0.2
+      ],
+      "target": [
+        0,
+        1.55,
+        0.82
+      ],
+      "aimAt": null,
+      "beamAngle": 50,
+      "softness": 0.4,
+      "width": 1.2,
+      "height": 1.2,
+      "presence": [
+        {
+          "start": 72,
+          "end": 96
+        }
+      ]
+    },
+    {
+      "id": "l-amb",
+      "name": "暗部環境",
+      "kind": "ambient",
+      "enabled": true,
+      "lumens": 160,
+      "colorMode": "kelvin",
+      "kelvin": 7500,
+      "rgb": "#ffffff",
+      "position": [
+        -2,
+        2.6,
+        2.4
+      ],
+      "target": [
+        0,
+        1.2,
+        0
+      ],
+      "aimAt": null,
+      "beamAngle": 45,
+      "softness": 0.4,
+      "width": 1.2,
+      "height": 1.2,
+      "presence": null
+    }
+  ],
+  "cameras": [
+    {
+      "id": "c-main",
+      "name": "觀察機位",
+      "position": [
+        0.55,
+        1.48,
+        2.25
+      ],
+      "target": [
+        0,
+        1.4,
+        -0.15
+      ],
+      "focal": 40,
+      "keys": [],
+      "track": null
+    },
+    {
+      "id": "c-scare",
+      "name": "驚嚇貼臉",
+      "position": [
+        -0.14,
+        1.52,
+        0.14
+      ],
+      "target": [
+        0,
+        1.58,
+        0.82
+      ],
+      "focal": 26,
+      "keys": [
+        {
+          "id": "k-js1",
+          "frame": 72,
+          "position": [
+            -0.14,
+            1.52,
+            0.14
+          ],
+          "target": [
+            0,
+            1.58,
+            0.82
+          ],
+          "focal": 26
+        },
+        {
+          "id": "k-js2",
+          "frame": 78,
+          "position": [
+            -0.08,
+            1.55,
+            0.24
+          ],
+          "target": [
+            0,
+            1.6,
+            0.82
+          ],
+          "focal": 34
+        },
+        {
+          "id": "k-js3",
+          "frame": 95,
+          "position": [
+            -0.05,
+            1.56,
+            0.28
+          ],
+          "target": [
+            0,
+            1.6,
+            0.82
+          ],
+          "focal": 36
+        }
+      ],
+      "track": null
+    }
+  ],
+  "shot": {
+    "name": "回頭與突然驚嚇",
+    "frames": 96,
+    "orientation": "landscape",
+    "opening": "c-main",
+    "cuts": [
+      {
+        "id": "cut-js1",
+        "frame": 72,
+        "cameraId": "c-scare"
+      }
+    ]
+  },
+  "importedMotions": []
+}

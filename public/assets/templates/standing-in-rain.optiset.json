@@ -1,0 +1,242 @@
+{
+  "format": "optiset",
+  "version": 2,
+  "set": "black",
+  "mannequins": [
+    {
+      "id": "m-rain",
+      "name": "獨行主角",
+      "body": "female",
+      "build": "regular",
+      "height": 1.68,
+      "roleColor": "#2050e0",
+      "heading": 180,
+      "moves": [
+        {
+          "id": "mv-rn",
+          "start": 0,
+          "end": 84,
+          "to": [
+            0,
+            0,
+            -1.5
+          ],
+          "via": [],
+          "facing": "follow"
+        }
+      ],
+      "presence": null,
+      "position": [
+        0,
+        0,
+        1.2
+      ],
+      "motions": [
+        {
+          "id": "s-rn1",
+          "motionId": "walk-relaxed",
+          "start": 0,
+          "offset": 0,
+          "ending": "loop",
+          "blend": 0.3
+        },
+        {
+          "id": "s-rn2",
+          "motionId": "idle-subtle",
+          "start": 84,
+          "offset": 0,
+          "ending": "loop",
+          "blend": 0.3
+        }
+      ]
+    }
+  ],
+  "props": [
+    {
+      "id": "p-lp1",
+      "name": "路燈柱左",
+      "kind": "cylinder",
+      "position": [
+        -2.8,
+        2.2,
+        -0.8
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.16,
+        4.4,
+        0.16
+      ],
+      "color": "#505662",
+      "moves": [],
+      "holds": [],
+      "presence": null
+    },
+    {
+      "id": "p-lp2",
+      "name": "路燈柱右",
+      "kind": "cylinder",
+      "position": [
+        2.8,
+        2.2,
+        -3.2
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.16,
+        4.4,
+        0.16
+      ],
+      "color": "#505662",
+      "moves": [],
+      "holds": [],
+      "presence": null
+    }
+  ],
+  "lights": [
+    {
+      "id": "l-cold",
+      "name": "冷色路燈",
+      "kind": "spot",
+      "enabled": true,
+      "lumens": 8500,
+      "colorMode": "kelvin",
+      "kelvin": 8200,
+      "rgb": "#ffffff",
+      "position": [
+        -2.4,
+        4.2,
+        -0.6
+      ],
+      "target": [
+        0,
+        0.8,
+        -0.8
+      ],
+      "aimAt": null,
+      "beamAngle": 56,
+      "softness": 0.55,
+      "width": 1.2,
+      "height": 1.2,
+      "presence": null
+    },
+    {
+      "id": "l-rim",
+      "name": "雨霧背光",
+      "kind": "spot",
+      "enabled": true,
+      "lumens": 6500,
+      "colorMode": "kelvin",
+      "kelvin": 9000,
+      "rgb": "#ffffff",
+      "position": [
+        2.2,
+        3.6,
+        -4.5
+      ],
+      "target": [
+        0,
+        1.1,
+        -1.2
+      ],
+      "aimAt": null,
+      "beamAngle": 52,
+      "softness": 0.4,
+      "width": 1.2,
+      "height": 1.2,
+      "presence": null
+    },
+    {
+      "id": "l-amb",
+      "name": "淒冷環境光",
+      "kind": "ambient",
+      "enabled": true,
+      "lumens": 320,
+      "colorMode": "kelvin",
+      "kelvin": 8500,
+      "rgb": "#ffffff",
+      "position": [
+        -2,
+        2.6,
+        2.4
+      ],
+      "target": [
+        0,
+        1.2,
+        0
+      ],
+      "aimAt": null,
+      "beamAngle": 45,
+      "softness": 0.4,
+      "width": 1.2,
+      "height": 1.2,
+      "presence": null
+    }
+  ],
+  "cameras": [
+    {
+      "id": "c-wide",
+      "name": "冷色廣角",
+      "position": [
+        0,
+        1.35,
+        6.4
+      ],
+      "target": [
+        0,
+        1.05,
+        -0.5
+      ],
+      "focal": 28,
+      "keys": [
+        {
+          "id": "k-rn1",
+          "frame": 0,
+          "position": [
+            0,
+            1.35,
+            6.4
+          ],
+          "target": [
+            0,
+            1.05,
+            -0.4
+          ],
+          "focal": 28
+        },
+        {
+          "id": "k-rn2",
+          "frame": 119,
+          "position": [
+            0,
+            1.28,
+            5.1
+          ],
+          "target": [
+            0,
+            1.08,
+            -1.2
+          ],
+          "focal": 32
+        }
+      ],
+      "track": null
+    }
+  ],
+  "shot": {
+    "name": "雨中獨行或淋雨崩潰",
+    "frames": 120,
+    "orientation": "landscape",
+    "opening": "c-wide",
+    "cuts": []
+  },
+  "importedMotions": []
+}

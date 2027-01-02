@@ -1,0 +1,213 @@
+{
+  "format": "optiset",
+  "version": 2,
+  "set": "gray",
+  "mannequins": [
+    {
+      "id": "m-e1",
+      "name": "主角 A",
+      "body": "female",
+      "build": "regular",
+      "height": 1.68,
+      "roleColor": "#e02020",
+      "heading": 180,
+      "moves": [
+        {
+          "id": "mv-cr1",
+          "start": 0,
+          "end": 120,
+          "to": [
+            -0.42,
+            0,
+            -6.5
+          ],
+          "via": [],
+          "facing": "follow"
+        }
+      ],
+      "presence": null,
+      "position": [
+        -0.42,
+        0,
+        0.5
+      ],
+      "motions": [
+        {
+          "id": "s-cr1",
+          "motionId": "walk-relaxed",
+          "start": 0,
+          "offset": 0,
+          "ending": "loop",
+          "blend": 0.3
+        }
+      ]
+    },
+    {
+      "id": "m-e2",
+      "name": "主角 B",
+      "body": "male",
+      "build": "regular",
+      "height": 1.76,
+      "roleColor": "#2050e0",
+      "heading": 180,
+      "moves": [
+        {
+          "id": "mv-cr2",
+          "start": 0,
+          "end": 120,
+          "to": [
+            0.42,
+            0,
+            -6.5
+          ],
+          "via": [],
+          "facing": "follow"
+        }
+      ],
+      "presence": null,
+      "position": [
+        0.42,
+        0,
+        0.5
+      ],
+      "motions": [
+        {
+          "id": "s-cr2",
+          "motionId": "walk-relaxed",
+          "start": 0,
+          "offset": 0,
+          "ending": "loop",
+          "blend": 0.3
+        }
+      ]
+    }
+  ],
+  "props": [],
+  "lights": [
+    {
+      "id": "l-gold",
+      "name": "遠方暖背光",
+      "kind": "spot",
+      "enabled": true,
+      "lumens": 12000,
+      "colorMode": "kelvin",
+      "kelvin": 3200,
+      "rgb": "#ffffff",
+      "position": [
+        0,
+        3.8,
+        -10.5
+      ],
+      "target": [
+        0,
+        1,
+        -2.5
+      ],
+      "aimAt": null,
+      "beamAngle": 65,
+      "softness": 0.4,
+      "width": 1.2,
+      "height": 1.2,
+      "presence": null
+    },
+    {
+      "id": "l-amb",
+      "name": "柔和天光",
+      "kind": "ambient",
+      "enabled": true,
+      "lumens": 650,
+      "colorMode": "kelvin",
+      "kelvin": 5200,
+      "rgb": "#ffffff",
+      "position": [
+        -2,
+        2.6,
+        2.4
+      ],
+      "target": [
+        0,
+        1.2,
+        0
+      ],
+      "aimAt": null,
+      "beamAngle": 45,
+      "softness": 0.4,
+      "width": 1.2,
+      "height": 1.2,
+      "presence": null
+    }
+  ],
+  "cameras": [
+    {
+      "id": "c-crane",
+      "name": "拉遠升空",
+      "position": [
+        0,
+        1.45,
+        3.6
+      ],
+      "target": [
+        0,
+        1.15,
+        -1
+      ],
+      "focal": 40,
+      "keys": [
+        {
+          "id": "k-cr1",
+          "frame": 0,
+          "position": [
+            0,
+            1.45,
+            3.6
+          ],
+          "target": [
+            0,
+            1.15,
+            -1
+          ],
+          "focal": 40
+        },
+        {
+          "id": "k-cr2",
+          "frame": 60,
+          "position": [
+            0,
+            3.1,
+            5.5
+          ],
+          "target": [
+            0,
+            1.1,
+            -2.8
+          ],
+          "focal": 34
+        },
+        {
+          "id": "k-cr3",
+          "frame": 119,
+          "position": [
+            0,
+            5.4,
+            7.8
+          ],
+          "target": [
+            0,
+            1,
+            -4.6
+          ],
+          "focal": 28
+        }
+      ],
+      "track": null
+    }
+  ],
+  "shot": {
+    "name": "拉遠背影結束",
+    "frames": 120,
+    "orientation": "landscape",
+    "opening": "c-crane",
+    "cuts": []
+  },
+  "importedMotions": []
+}

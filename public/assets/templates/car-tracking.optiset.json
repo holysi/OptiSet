@@ -1,0 +1,541 @@
+{
+  "format": "optiset",
+  "version": 2,
+  "set": "black",
+  "mannequins": [
+    {
+      "id": "m-drv",
+      "name": "駕駛",
+      "body": "male",
+      "build": "regular",
+      "height": 1.76,
+      "roleColor": "#e02020",
+      "heading": 180,
+      "moves": [
+        {
+          "id": "mv-drv",
+          "start": 0,
+          "end": 120,
+          "to": [
+            -0.4,
+            0,
+            -14
+          ],
+          "via": [],
+          "facing": "fixed"
+        }
+      ],
+      "presence": null,
+      "position": [
+        -0.4,
+        0,
+        0
+      ],
+      "motions": [
+        {
+          "id": "s-drv",
+          "motionId": "sitting-idle",
+          "start": 0,
+          "offset": 0,
+          "ending": "loop",
+          "blend": 0.3
+        }
+      ]
+    },
+    {
+      "id": "m-pas",
+      "name": "副駕",
+      "body": "female",
+      "build": "regular",
+      "height": 1.66,
+      "roleColor": "#2050e0",
+      "heading": 180,
+      "moves": [
+        {
+          "id": "mv-pas",
+          "start": 0,
+          "end": 120,
+          "to": [
+            0.4,
+            0,
+            -14
+          ],
+          "via": [],
+          "facing": "fixed"
+        }
+      ],
+      "presence": null,
+      "position": [
+        0.4,
+        0,
+        0
+      ],
+      "motions": [
+        {
+          "id": "s-pas",
+          "motionId": "sitting-idle",
+          "start": 0,
+          "offset": 0,
+          "ending": "loop",
+          "blend": 0.3
+        }
+      ]
+    }
+  ],
+  "props": [
+    {
+      "id": "p-dash",
+      "name": "中控與引擎蓋",
+      "kind": "box",
+      "position": [
+        0,
+        0.72,
+        -1.2
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        1.65,
+        0.45,
+        1.4
+      ],
+      "color": "#3f434a",
+      "moves": [
+        {
+          "id": "mv-dash",
+          "start": 0,
+          "end": 120,
+          "to": [
+            0,
+            0.72,
+            -15.2
+          ],
+          "via": [],
+          "facing": "fixed"
+        }
+      ],
+      "holds": [],
+      "presence": null
+    },
+    {
+      "id": "p-roof",
+      "name": "車頂框",
+      "kind": "box",
+      "position": [
+        0,
+        1.62,
+        -0.1
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        1.6,
+        0.08,
+        1.8
+      ],
+      "color": "#353940",
+      "moves": [
+        {
+          "id": "mv-roof",
+          "start": 0,
+          "end": 120,
+          "to": [
+            0,
+            1.62,
+            -14.1
+          ],
+          "via": [],
+          "facing": "fixed"
+        }
+      ],
+      "holds": [],
+      "presence": null
+    },
+    {
+      "id": "p-door-l",
+      "name": "左側車門下緣",
+      "kind": "box",
+      "position": [
+        -0.84,
+        0.55,
+        -0.1
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.08,
+        0.7,
+        1.8
+      ],
+      "color": "#464a52",
+      "moves": [
+        {
+          "id": "mv-dl",
+          "start": 0,
+          "end": 120,
+          "to": [
+            -0.84,
+            0.55,
+            -14.1
+          ],
+          "via": [],
+          "facing": "fixed"
+        }
+      ],
+      "holds": [],
+      "presence": null
+    },
+    {
+      "id": "p-door-r",
+      "name": "右側車門下緣",
+      "kind": "box",
+      "position": [
+        0.84,
+        0.55,
+        -0.1
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.08,
+        0.7,
+        1.8
+      ],
+      "color": "#464a52",
+      "moves": [
+        {
+          "id": "mv-dr",
+          "start": 0,
+          "end": 120,
+          "to": [
+            0.84,
+            0.55,
+            -14.1
+          ],
+          "via": [],
+          "facing": "fixed"
+        }
+      ],
+      "holds": [],
+      "presence": null
+    },
+    {
+      "id": "p-st1",
+      "name": "路燈柱 1",
+      "kind": "cylinder",
+      "position": [
+        -3.6,
+        2.2,
+        -2
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.22,
+        4.4,
+        0.22
+      ],
+      "color": "#6a6e75",
+      "moves": [],
+      "holds": [],
+      "presence": null
+    },
+    {
+      "id": "p-st2",
+      "name": "路燈柱 2",
+      "kind": "cylinder",
+      "position": [
+        3.6,
+        2.2,
+        -5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.22,
+        4.4,
+        0.22
+      ],
+      "color": "#6a6e75",
+      "moves": [],
+      "holds": [],
+      "presence": null
+    },
+    {
+      "id": "p-st3",
+      "name": "路燈柱 3",
+      "kind": "cylinder",
+      "position": [
+        -3.6,
+        2.2,
+        -8
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.22,
+        4.4,
+        0.22
+      ],
+      "color": "#6a6e75",
+      "moves": [],
+      "holds": [],
+      "presence": null
+    },
+    {
+      "id": "p-st4",
+      "name": "路燈柱 4",
+      "kind": "cylinder",
+      "position": [
+        3.6,
+        2.2,
+        -11
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.22,
+        4.4,
+        0.22
+      ],
+      "color": "#6a6e75",
+      "moves": [],
+      "holds": [],
+      "presence": null
+    },
+    {
+      "id": "p-st5",
+      "name": "路燈柱 5",
+      "kind": "cylinder",
+      "position": [
+        -3.6,
+        2.2,
+        -14
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.22,
+        4.4,
+        0.22
+      ],
+      "color": "#6a6e75",
+      "moves": [],
+      "holds": [],
+      "presence": null
+    },
+    {
+      "id": "p-st6",
+      "name": "路燈柱 6",
+      "kind": "cylinder",
+      "position": [
+        3.6,
+        2.2,
+        -17
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.22,
+        4.4,
+        0.22
+      ],
+      "color": "#6a6e75",
+      "moves": [],
+      "holds": [],
+      "presence": null
+    }
+  ],
+  "lights": [
+    {
+      "id": "l-st1",
+      "name": "路燈光 1",
+      "kind": "spot",
+      "enabled": true,
+      "lumens": 9000,
+      "colorMode": "kelvin",
+      "kelvin": 3200,
+      "rgb": "#ffffff",
+      "position": [
+        -3.2,
+        4.2,
+        -3
+      ],
+      "target": [
+        0,
+        1,
+        -3
+      ],
+      "aimAt": null,
+      "beamAngle": 60,
+      "softness": 0.4,
+      "width": 1.2,
+      "height": 1.2,
+      "presence": null
+    },
+    {
+      "id": "l-st2",
+      "name": "路燈光 2",
+      "kind": "spot",
+      "enabled": true,
+      "lumens": 9000,
+      "colorMode": "kelvin",
+      "kelvin": 3200,
+      "rgb": "#ffffff",
+      "position": [
+        3.2,
+        4.2,
+        -9
+      ],
+      "target": [
+        0,
+        1,
+        -9
+      ],
+      "aimAt": null,
+      "beamAngle": 60,
+      "softness": 0.4,
+      "width": 1.2,
+      "height": 1.2,
+      "presence": null
+    },
+    {
+      "id": "l-st3",
+      "name": "路燈光 3",
+      "kind": "spot",
+      "enabled": true,
+      "lumens": 9000,
+      "colorMode": "kelvin",
+      "kelvin": 3200,
+      "rgb": "#ffffff",
+      "position": [
+        -3.2,
+        4.2,
+        -15
+      ],
+      "target": [
+        0,
+        1,
+        -15
+      ],
+      "aimAt": null,
+      "beamAngle": 60,
+      "softness": 0.4,
+      "width": 1.2,
+      "height": 1.2,
+      "presence": null
+    },
+    {
+      "id": "l-amb",
+      "name": "車內補光",
+      "kind": "ambient",
+      "enabled": true,
+      "lumens": 420,
+      "colorMode": "kelvin",
+      "kelvin": 6500,
+      "rgb": "#ffffff",
+      "position": [
+        -2,
+        2.6,
+        2.4
+      ],
+      "target": [
+        0,
+        1.2,
+        0
+      ],
+      "aimAt": null,
+      "beamAngle": 45,
+      "softness": 0.4,
+      "width": 1.2,
+      "height": 1.2,
+      "presence": null
+    }
+  ],
+  "cameras": [
+    {
+      "id": "c-side",
+      "name": "側窗跟拍",
+      "position": [
+        -2.25,
+        1.18,
+        -0.3
+      ],
+      "target": [
+        0,
+        1.12,
+        0
+      ],
+      "focal": 50,
+      "keys": [],
+      "track": {
+        "mannequinId": "m-drv",
+        "mode": "follow"
+      }
+    },
+    {
+      "id": "c-hood",
+      "name": "引擎蓋雙人",
+      "position": [
+        0,
+        1.2,
+        -2.25
+      ],
+      "target": [
+        0,
+        1.1,
+        0
+      ],
+      "focal": 35,
+      "keys": [],
+      "track": {
+        "mannequinId": "m-drv",
+        "mode": "follow"
+      }
+    }
+  ],
+  "shot": {
+    "name": "車輛行駛跟拍",
+    "frames": 120,
+    "orientation": "landscape",
+    "opening": "c-side",
+    "cuts": [
+      {
+        "id": "cut-1",
+        "frame": 60,
+        "cameraId": "c-hood"
+      }
+    ]
+  },
+  "importedMotions": []
+}

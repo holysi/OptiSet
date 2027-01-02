@@ -36,7 +36,7 @@ interface UiState {
   studio: Studio | null;
   view: ViewMode;
   gizmo: GizmoMode;
-  dialog: 'output' | 'credits' | 'saveNotice' | null;
+  dialog: 'output' | 'credits' | 'saveNotice' | 'templates' | null;
   problem: string | null;
   detail: Detail | null;
   /** 路線上選取的點，可用把手拖曳。 */

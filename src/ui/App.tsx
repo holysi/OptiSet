@@ -41,6 +41,7 @@ import { CreditsDialog } from './CreditsDialog';
 import { Inspector } from './Inspector';
 import { ObjectList } from './ObjectList';
 import { OutputDialog } from './OutputDialog';
+import { TemplateDialog } from './TemplateDialog';
 import { Timeline, goTo } from './Timeline';
 import { Dialog } from './fields';
 import { ViewfinderHud } from './Viewfinder';
@@ -143,6 +144,7 @@ function TopBar({ onOpenFile }: { onOpenFile: () => void }) {
       />
       {dirty && <span className="text-ink-400">未存檔</span>}
       <button className="btn ml-2" onClick={() => confirmDiscard() && loadProject(makeProject())}>新專案</button>
+      <button className="btn" onClick={() => setUi({ dialog: 'templates' })}>載入樣板</button>
       <button className="btn" onClick={onOpenFile}>開啟</button>
       <button className="btn" onClick={save}>存檔</button>
       <span className="mx-1 h-4 w-px bg-ink-700" />
@@ -213,6 +215,9 @@ function MobileStartupOverlay({ onOpenFile }: { onOpenFile: () => void }) {
             onClick={() => void toggleMobileFullscreenLandscape().then(setIsFs)}
           >
             {isFs ? '退出全螢幕' : '橫向全螢幕'}
+          </button>
+          <button className="btn-line h-11 w-full text-sm" onClick={() => setUi({ dialog: 'templates' })}>
+            載入樣板
           </button>
           <button className="btn-line h-11 w-full text-sm" onClick={onOpenFile}>
             開啟專案檔（.optiset.json）
@@ -621,6 +626,7 @@ export function App() {
       {dialog === 'output' && <OutputDialog />}
       {dialog === 'credits' && <CreditsDialog />}
       {dialog === 'saveNotice' && <SaveNotice />}
+      {dialog === 'templates' && <TemplateDialog />}
       {problem && (
         <div role="alert" className="fixed bottom-4 left-1/2 z-40 flex max-w-xl -translate-x-1/2 items-start gap-3 rounded-lg border border-red-400/50 bg-ink-850 px-4 py-3 shadow-xl">
           <p className="leading-relaxed">{problem}</p>

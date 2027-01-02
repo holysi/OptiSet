@@ -1,0 +1,365 @@
+{
+  "format": "optiset",
+  "version": 2,
+  "set": "gray",
+  "mannequins": [
+    {
+      "id": "m-wait",
+      "name": "書桌主角",
+      "body": "male",
+      "build": "regular",
+      "height": 1.74,
+      "roleColor": "#2050e0",
+      "heading": 0,
+      "moves": [],
+      "presence": null,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "motions": [
+        {
+          "id": "s-tl",
+          "motionId": "sitting-idle",
+          "start": 0,
+          "offset": 0,
+          "ending": "loop",
+          "blend": 0.3
+        }
+      ]
+    }
+  ],
+  "props": [
+    {
+      "id": "p-desk",
+      "name": "書桌",
+      "kind": "box",
+      "position": [
+        0,
+        0.37,
+        0.58
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        1.4,
+        0.74,
+        0.65
+      ],
+      "color": "#7a7064",
+      "moves": [],
+      "holds": [],
+      "presence": null
+    },
+    {
+      "id": "p-chair",
+      "name": "座椅",
+      "kind": "box",
+      "position": [
+        0,
+        0.23,
+        -0.1
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.48,
+        0.46,
+        0.48
+      ],
+      "color": "#4d4a46",
+      "moves": [],
+      "holds": [],
+      "presence": null
+    },
+    {
+      "id": "p-wt",
+      "name": "窗框上",
+      "kind": "box",
+      "position": [
+        -2.2,
+        2.2,
+        0.2
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.1,
+        0.1,
+        1.8
+      ],
+      "color": "#3b3e44",
+      "moves": [],
+      "holds": [],
+      "presence": null
+    },
+    {
+      "id": "p-wb",
+      "name": "窗框下",
+      "kind": "box",
+      "position": [
+        -2.2,
+        0.9,
+        0.2
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.1,
+        0.1,
+        1.8
+      ],
+      "color": "#3b3e44",
+      "moves": [],
+      "holds": [],
+      "presence": null
+    },
+    {
+      "id": "p-wm",
+      "name": "窗櫺中柱",
+      "kind": "box",
+      "position": [
+        -2.2,
+        1.55,
+        0.2
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.1,
+        1.3,
+        0.08
+      ],
+      "color": "#3b3e44",
+      "moves": [],
+      "holds": [],
+      "presence": null
+    }
+  ],
+  "lights": [
+    {
+      "id": "l-morn",
+      "name": "晨光",
+      "kind": "spot",
+      "enabled": true,
+      "lumens": 9000,
+      "colorMode": "kelvin",
+      "kelvin": 3600,
+      "rgb": "#ffffff",
+      "position": [
+        -4.4,
+        1.8,
+        1.4
+      ],
+      "target": [
+        0,
+        1,
+        0.2
+      ],
+      "aimAt": null,
+      "beamAngle": 45,
+      "softness": 0.4,
+      "width": 1.2,
+      "height": 1.2,
+      "presence": [
+        {
+          "start": 0,
+          "end": 36
+        }
+      ]
+    },
+    {
+      "id": "l-noon",
+      "name": "正午頂光",
+      "kind": "spot",
+      "enabled": true,
+      "lumens": 10500,
+      "colorMode": "kelvin",
+      "kelvin": 6000,
+      "rgb": "#ffffff",
+      "position": [
+        -2.4,
+        4.6,
+        0.3
+      ],
+      "target": [
+        0,
+        1,
+        0.2
+      ],
+      "aimAt": null,
+      "beamAngle": 48,
+      "softness": 0.4,
+      "width": 1.2,
+      "height": 1.2,
+      "presence": [
+        {
+          "start": 30,
+          "end": 66
+        }
+      ]
+    },
+    {
+      "id": "l-dusk",
+      "name": "黃昏斜陽",
+      "kind": "spot",
+      "enabled": true,
+      "lumens": 9500,
+      "colorMode": "kelvin",
+      "kelvin": 2700,
+      "rgb": "#ffffff",
+      "position": [
+        -4.5,
+        1.4,
+        -1.6
+      ],
+      "target": [
+        0,
+        1,
+        0.2
+      ],
+      "aimAt": null,
+      "beamAngle": 45,
+      "softness": 0.4,
+      "width": 1.2,
+      "height": 1.2,
+      "presence": [
+        {
+          "start": 60,
+          "end": 96
+        }
+      ]
+    },
+    {
+      "id": "l-night",
+      "name": "夜間月光",
+      "kind": "spot",
+      "enabled": true,
+      "lumens": 6000,
+      "colorMode": "kelvin",
+      "kelvin": 9000,
+      "rgb": "#ffffff",
+      "position": [
+        -3.5,
+        3.2,
+        -1.2
+      ],
+      "target": [
+        0,
+        1,
+        0.2
+      ],
+      "aimAt": null,
+      "beamAngle": 50,
+      "softness": 0.4,
+      "width": 1.2,
+      "height": 1.2,
+      "presence": [
+        {
+          "start": 90,
+          "end": 120
+        }
+      ]
+    },
+    {
+      "id": "l-amb",
+      "name": "室內微光",
+      "kind": "ambient",
+      "enabled": true,
+      "lumens": 280,
+      "colorMode": "kelvin",
+      "kelvin": 5400,
+      "rgb": "#ffffff",
+      "position": [
+        -2,
+        2.6,
+        2.4
+      ],
+      "target": [
+        0,
+        1.2,
+        0
+      ],
+      "aimAt": null,
+      "beamAngle": 45,
+      "softness": 0.4,
+      "width": 1.2,
+      "height": 1.2,
+      "presence": null
+    }
+  ],
+  "cameras": [
+    {
+      "id": "c-a",
+      "name": "慢推機位",
+      "position": [
+        1.45,
+        1.36,
+        2.65
+      ],
+      "target": [
+        0,
+        1.06,
+        0.12
+      ],
+      "focal": 45,
+      "keys": [
+        {
+          "id": "k-tl1",
+          "frame": 0,
+          "position": [
+            1.45,
+            1.36,
+            2.65
+          ],
+          "target": [
+            0,
+            1.06,
+            0.12
+          ],
+          "focal": 45
+        },
+        {
+          "id": "k-tl2",
+          "frame": 119,
+          "position": [
+            1.18,
+            1.32,
+            2.2
+          ],
+          "target": [
+            0,
+            1.06,
+            0.12
+          ],
+          "focal": 48
+        }
+      ],
+      "track": null
+    }
+  ],
+  "shot": {
+    "name": "時光流逝蒙太奇",
+    "frames": 120,
+    "orientation": "landscape",
+    "opening": "c-a",
+    "cuts": []
+  },
+  "importedMotions": []
+}

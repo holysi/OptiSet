@@ -1,0 +1,513 @@
+{
+  "format": "optiset",
+  "version": 2,
+  "set": "black",
+  "mannequins": [
+    {
+      "id": "m-chaser",
+      "name": "後方追兵",
+      "body": "male",
+      "build": "broad",
+      "height": 1.82,
+      "roleColor": "#e02020",
+      "heading": 180,
+      "moves": [
+        {
+          "id": "mv-ch",
+          "start": 0,
+          "end": 120,
+          "to": [
+            0.1,
+            0,
+            -7.2
+          ],
+          "via": [],
+          "facing": "follow"
+        }
+      ],
+      "presence": null,
+      "position": [
+        0.1,
+        0,
+        4.2
+      ],
+      "motions": [
+        {
+          "id": "s-ch",
+          "motionId": "jog",
+          "start": 0,
+          "offset": 0,
+          "ending": "loop",
+          "blend": 0.3
+        }
+      ]
+    }
+  ],
+  "props": [
+    {
+      "id": "p-t1",
+      "name": "左側障礙 1",
+      "kind": "cylinder",
+      "position": [
+        -1.8,
+        1.8,
+        -1
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.45,
+        3.6,
+        0.45
+      ],
+      "color": "#45484f",
+      "moves": [],
+      "holds": [],
+      "presence": null
+    },
+    {
+      "id": "p-t2",
+      "name": "右側障礙 1",
+      "kind": "cylinder",
+      "position": [
+        1.9,
+        1.8,
+        -2.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.5,
+        3.6,
+        0.5
+      ],
+      "color": "#45484f",
+      "moves": [],
+      "holds": [],
+      "presence": null
+    },
+    {
+      "id": "p-t3",
+      "name": "左側障礙 2",
+      "kind": "cylinder",
+      "position": [
+        -1.7,
+        1.8,
+        -4.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.45,
+        3.6,
+        0.45
+      ],
+      "color": "#45484f",
+      "moves": [],
+      "holds": [],
+      "presence": null
+    },
+    {
+      "id": "p-t4",
+      "name": "右側障礙 2",
+      "kind": "cylinder",
+      "position": [
+        1.8,
+        1.8,
+        -6.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.55,
+        3.6,
+        0.55
+      ],
+      "color": "#45484f",
+      "moves": [],
+      "holds": [],
+      "presence": null
+    },
+    {
+      "id": "p-t5",
+      "name": "左側障礙 3",
+      "kind": "cylinder",
+      "position": [
+        -1.9,
+        1.8,
+        -8.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.45,
+        3.6,
+        0.45
+      ],
+      "color": "#45484f",
+      "moves": [],
+      "holds": [],
+      "presence": null
+    },
+    {
+      "id": "p-t6",
+      "name": "右側障礙 3",
+      "kind": "cylinder",
+      "position": [
+        1.7,
+        1.8,
+        -10.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.5,
+        3.6,
+        0.5
+      ],
+      "color": "#45484f",
+      "moves": [],
+      "holds": [],
+      "presence": null
+    },
+    {
+      "id": "p-t7",
+      "name": "左側障礙 4",
+      "kind": "cylinder",
+      "position": [
+        -1.8,
+        1.8,
+        -13
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.5,
+        3.6,
+        0.5
+      ],
+      "color": "#45484f",
+      "moves": [],
+      "holds": [],
+      "presence": null
+    },
+    {
+      "id": "p-t8",
+      "name": "右側障礙 4",
+      "kind": "cylinder",
+      "position": [
+        1.9,
+        1.8,
+        -15
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.5,
+        3.6,
+        0.5
+      ],
+      "color": "#45484f",
+      "moves": [],
+      "holds": [],
+      "presence": null
+    }
+  ],
+  "lights": [
+    {
+      "id": "l-moon",
+      "name": "冷月光",
+      "kind": "spot",
+      "enabled": true,
+      "lumens": 9000,
+      "colorMode": "kelvin",
+      "kelvin": 8500,
+      "rgb": "#ffffff",
+      "position": [
+        2.5,
+        6,
+        -4
+      ],
+      "target": [
+        0,
+        1,
+        -6
+      ],
+      "aimAt": null,
+      "beamAngle": 75,
+      "softness": 0.4,
+      "width": 1.2,
+      "height": 1.2,
+      "presence": null
+    },
+    {
+      "id": "l-back",
+      "name": "追兵背光",
+      "kind": "spot",
+      "enabled": true,
+      "lumens": 7500,
+      "colorMode": "kelvin",
+      "kelvin": 6200,
+      "rgb": "#ffffff",
+      "position": [
+        0,
+        3,
+        6.5
+      ],
+      "target": [
+        0,
+        1.2,
+        -2
+      ],
+      "aimAt": null,
+      "beamAngle": 55,
+      "softness": 0.4,
+      "width": 1.2,
+      "height": 1.2,
+      "presence": null
+    },
+    {
+      "id": "l-amb",
+      "name": "夜色補光",
+      "kind": "ambient",
+      "enabled": true,
+      "lumens": 220,
+      "colorMode": "kelvin",
+      "kelvin": 7800,
+      "rgb": "#ffffff",
+      "position": [
+        -2,
+        2.6,
+        2.4
+      ],
+      "target": [
+        0,
+        1.2,
+        0
+      ],
+      "aimAt": null,
+      "beamAngle": 45,
+      "softness": 0.4,
+      "width": 1.2,
+      "height": 1.2,
+      "presence": null
+    }
+  ],
+  "cameras": [
+    {
+      "id": "c-pov",
+      "name": "主觀奔跑",
+      "position": [
+        0,
+        1.56,
+        1.2
+      ],
+      "target": [
+        0,
+        1.48,
+        -6
+      ],
+      "focal": 24,
+      "keys": [
+        {
+          "id": "k-pv1",
+          "frame": 0,
+          "position": [
+            0,
+            1.56,
+            1.2
+          ],
+          "target": [
+            0,
+            1.48,
+            -6
+          ],
+          "focal": 24
+        },
+        {
+          "id": "k-pv2",
+          "frame": 12,
+          "position": [
+            0.1,
+            1.46,
+            0
+          ],
+          "target": [
+            0.18,
+            1.42,
+            -7.2
+          ],
+          "focal": 24
+        },
+        {
+          "id": "k-pv3",
+          "frame": 24,
+          "position": [
+            -0.1,
+            1.62,
+            -1.2
+          ],
+          "target": [
+            -0.18,
+            1.55,
+            -8.4
+          ],
+          "focal": 24
+        },
+        {
+          "id": "k-pv4",
+          "frame": 36,
+          "position": [
+            0.12,
+            1.45,
+            -2.4
+          ],
+          "target": [
+            0.15,
+            1.4,
+            -9.6
+          ],
+          "focal": 24
+        },
+        {
+          "id": "k-pv5",
+          "frame": 48,
+          "position": [
+            -0.1,
+            1.62,
+            -3.6
+          ],
+          "target": [
+            -0.15,
+            1.54,
+            -10.8
+          ],
+          "focal": 24
+        },
+        {
+          "id": "k-pv6",
+          "frame": 60,
+          "position": [
+            0.08,
+            1.5,
+            -4.8
+          ],
+          "target": [
+            0.05,
+            1.46,
+            -12
+          ],
+          "focal": 24
+        },
+        {
+          "id": "k-pv7",
+          "frame": 70,
+          "position": [
+            0,
+            1.55,
+            -5.8
+          ],
+          "target": [
+            0.1,
+            1.45,
+            -1.5
+          ],
+          "focal": 24
+        },
+        {
+          "id": "k-pv8",
+          "frame": 82,
+          "position": [
+            -0.08,
+            1.48,
+            -7
+          ],
+          "target": [
+            0.1,
+            1.45,
+            -2.5
+          ],
+          "focal": 24
+        },
+        {
+          "id": "k-pv9",
+          "frame": 94,
+          "position": [
+            0.1,
+            1.6,
+            -8.2
+          ],
+          "target": [
+            0.12,
+            1.52,
+            -15.5
+          ],
+          "focal": 24
+        },
+        {
+          "id": "k-pv10",
+          "frame": 108,
+          "position": [
+            -0.1,
+            1.46,
+            -9.6
+          ],
+          "target": [
+            -0.15,
+            1.42,
+            -17
+          ],
+          "focal": 24
+        },
+        {
+          "id": "k-pv11",
+          "frame": 119,
+          "position": [
+            0.08,
+            1.6,
+            -10.8
+          ],
+          "target": [
+            0,
+            1.5,
+            -18.5
+          ],
+          "focal": 24
+        }
+      ],
+      "track": null
+    }
+  ],
+  "shot": {
+    "name": "第一人稱主觀奔跑",
+    "frames": 120,
+    "orientation": "landscape",
+    "opening": "c-pov",
+    "cuts": []
+  },
+  "importedMotions": []
+}

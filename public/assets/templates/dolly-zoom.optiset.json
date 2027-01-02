@@ -1,0 +1,356 @@
+{
+  "format": "optiset",
+  "version": 2,
+  "set": "gray",
+  "mannequins": [
+    {
+      "id": "m-sub",
+      "name": "震驚主角",
+      "body": "female",
+      "build": "regular",
+      "height": 1.68,
+      "roleColor": "#e02020",
+      "heading": 0,
+      "moves": [],
+      "presence": null,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "motions": [
+        {
+          "id": "s-dz",
+          "motionId": "idle-subtle",
+          "start": 0,
+          "offset": 0,
+          "ending": "loop",
+          "blend": 0.3
+        }
+      ]
+    }
+  ],
+  "props": [
+    {
+      "id": "p-c1l",
+      "name": "廊柱左 1",
+      "kind": "cylinder",
+      "position": [
+        -2.2,
+        1.8,
+        -2
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.38,
+        3.6,
+        0.38
+      ],
+      "color": "#7a7e86",
+      "moves": [],
+      "holds": [],
+      "presence": null
+    },
+    {
+      "id": "p-c1r",
+      "name": "廊柱右 1",
+      "kind": "cylinder",
+      "position": [
+        2.2,
+        1.8,
+        -2
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.38,
+        3.6,
+        0.38
+      ],
+      "color": "#7a7e86",
+      "moves": [],
+      "holds": [],
+      "presence": null
+    },
+    {
+      "id": "p-c2l",
+      "name": "廊柱左 2",
+      "kind": "cylinder",
+      "position": [
+        -2.2,
+        1.8,
+        -4.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.38,
+        3.6,
+        0.38
+      ],
+      "color": "#6c7078",
+      "moves": [],
+      "holds": [],
+      "presence": null
+    },
+    {
+      "id": "p-c2r",
+      "name": "廊柱右 2",
+      "kind": "cylinder",
+      "position": [
+        2.2,
+        1.8,
+        -4.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.38,
+        3.6,
+        0.38
+      ],
+      "color": "#6c7078",
+      "moves": [],
+      "holds": [],
+      "presence": null
+    },
+    {
+      "id": "p-c3l",
+      "name": "廊柱左 3",
+      "kind": "cylinder",
+      "position": [
+        -2.2,
+        1.8,
+        -7
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.38,
+        3.6,
+        0.38
+      ],
+      "color": "#5e626a",
+      "moves": [],
+      "holds": [],
+      "presence": null
+    },
+    {
+      "id": "p-c3r",
+      "name": "廊柱右 3",
+      "kind": "cylinder",
+      "position": [
+        2.2,
+        1.8,
+        -7
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.38,
+        3.6,
+        0.38
+      ],
+      "color": "#5e626a",
+      "moves": [],
+      "holds": [],
+      "presence": null
+    },
+    {
+      "id": "p-back",
+      "name": "盡頭牆面",
+      "kind": "box",
+      "position": [
+        0,
+        1.8,
+        -9.2
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        5.4,
+        3.6,
+        0.3
+      ],
+      "color": "#50545c",
+      "moves": [],
+      "holds": [],
+      "presence": null
+    }
+  ],
+  "lights": [
+    {
+      "id": "l-key",
+      "name": "主角頂光",
+      "kind": "spot",
+      "enabled": true,
+      "lumens": 7500,
+      "colorMode": "kelvin",
+      "kelvin": 5200,
+      "rgb": "#ffffff",
+      "position": [
+        0,
+        3.2,
+        1.2
+      ],
+      "target": [
+        0,
+        1.35,
+        0
+      ],
+      "aimAt": null,
+      "beamAngle": 38,
+      "softness": 0.4,
+      "width": 1.2,
+      "height": 1.2,
+      "presence": null
+    },
+    {
+      "id": "l-bg",
+      "name": "走廊冷光",
+      "kind": "softbox",
+      "enabled": true,
+      "lumens": 6000,
+      "colorMode": "kelvin",
+      "kelvin": 7400,
+      "rgb": "#ffffff",
+      "position": [
+        0,
+        2.8,
+        -5.5
+      ],
+      "target": [
+        0,
+        1.2,
+        -7.5
+      ],
+      "aimAt": null,
+      "beamAngle": 45,
+      "softness": 0.4,
+      "width": 2,
+      "height": 1,
+      "presence": null
+    },
+    {
+      "id": "l-amb",
+      "name": "環境補光",
+      "kind": "ambient",
+      "enabled": true,
+      "lumens": 420,
+      "colorMode": "kelvin",
+      "kelvin": 5600,
+      "rgb": "#ffffff",
+      "position": [
+        -2,
+        2.6,
+        2.4
+      ],
+      "target": [
+        0,
+        1.2,
+        0
+      ],
+      "aimAt": null,
+      "beamAngle": 45,
+      "softness": 0.4,
+      "width": 1.2,
+      "height": 1.2,
+      "presence": null
+    }
+  ],
+  "cameras": [
+    {
+      "id": "c-a",
+      "name": "變焦推軌",
+      "position": [
+        0,
+        1.48,
+        5.2
+      ],
+      "target": [
+        0,
+        1.48,
+        0
+      ],
+      "focal": 85,
+      "keys": [
+        {
+          "id": "k-dz1",
+          "frame": 0,
+          "position": [
+            0,
+            1.48,
+            5.2
+          ],
+          "target": [
+            0,
+            1.48,
+            0
+          ],
+          "focal": 85
+        },
+        {
+          "id": "k-dz2",
+          "frame": 48,
+          "position": [
+            0,
+            1.48,
+            3.3
+          ],
+          "target": [
+            0,
+            1.48,
+            0
+          ],
+          "focal": 54
+        },
+        {
+          "id": "k-dz3",
+          "frame": 95,
+          "position": [
+            0,
+            1.48,
+            1.47
+          ],
+          "target": [
+            0,
+            1.48,
+            0
+          ],
+          "focal": 24
+        }
+      ],
+      "track": null
+    }
+  ],
+  "shot": {
+    "name": "希區考克變焦",
+    "frames": 96,
+    "orientation": "landscape",
+    "opening": "c-a",
+    "cuts": []
+  },
+  "importedMotions": []
+}
